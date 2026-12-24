@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -67,10 +67,25 @@ function poly(color, pts) {
 function disc(x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
 function oval(x, y, rx, ry, color, a = 0) { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); }
 function line(x0, y0, x1, y1, color, w) { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
-function text(s, x, y, size, align = 'center') {
-  g.font = `700 ${size}px system-ui,sans-serif`; g.textAlign = align;
+function text(s, x, y, size, align = 'center', color = '#fff4d6', weight = 700) {
+  g.font = `${weight} ${size}px system-ui,sans-serif`; g.textAlign = align;
   g.fillStyle = '#0008'; g.fillText(s, x + 1, y + 2);
-  g.fillStyle = '#fff4d6'; g.fillText(s, x, y);
+  g.fillStyle = color; g.fillText(s, x, y);
+}
+function wrapText(s, x, y, maxW, size, color, weight = 500) {
+  g.font = `${weight} ${size}px system-ui,sans-serif`;
+  let lineTxt = '', yy = y;
+  for (const word of s.split(' ')) {
+    const t = lineTxt ? lineTxt + ' ' + word : word;
+    if (g.measureText(t).width > maxW && lineTxt) { text(lineTxt, x, yy, size, 'center', color, weight); lineTxt = word; yy += size * 1.3; }
+    else lineTxt = t;
+  }
+  text(lineTxt, x, yy, size, 'center', color, weight);
+  return yy;
+}
+function roundRect(x, y, w, h, rr) {
+  g.beginPath(); g.moveTo(x + rr, y); g.arcTo(x + w, y, x + w, y + h, rr); g.arcTo(x + w, y + h, x, y + h, rr);
+  g.arcTo(x, y + h, x, y, rr); g.arcTo(x, y, x + w, y, rr); g.closePath();
 }
 function spr(img, x, y, r, a) { g.globalAlpha = Math.max(0, Math.min(1, a)); g.drawImage(img, x - r, y - r, r * 2, r * 2); }
 
@@ -182,12 +197,67 @@ addEventListener('resize', resize); resize();
 
 // ---------- Stato di gioco ----------
 // Valori da regolare per bilanciare il gioco
-const CFG = { life: 100, bullet: 7, bomb: 22, dps: 10, aim: 1.8 };
-let guns, planes, shots, wrecks, parts, score, time, spawn, state = 'start', overAt = 0;
+const CFG = {
+  life: 100, bullet: 7, bomb: 22, dps: 10, aim: 1.8, hitPad: 14,
+  bonusTime: 10, crateFighter: .12, crateBomber: .35, crateHp: 1.2,
+  widePad: 36, flakEvery: .7, flakDmg: 8,
+  barrels: .15, armor: 20, mechanic: .5, emergency: .5,
+};
+// Bonus a tempo: arrivano nelle casse col paracadute
+const TIMED = {
+  rapid:  { name: 'Fuoco rapido', short: 'Fuoco', color: '#ff7043' },
+  wide:   { name: 'Mirino largo', short: 'Mirino', color: '#ffd54f' },
+  shield: { name: 'Scudo', short: 'Scudo', color: '#4fc3f7' },
+  double: { name: 'Punti doppi', short: 'x2', color: '#81c784' },
+  flak:   { name: 'Contraerea', short: 'Flak', color: '#b39ddb' },
+};
+// Bonus permanenti: si scelgono ai traguardi di punteggio
+const PERMS = {
+  barrels:   { name: 'Canne migliorate', desc: '+15% danno' },
+  armor:     { name: 'Corazza', desc: '+20 vita massima' },
+  mechanic:  { name: 'Meccanico', desc: 'Riparazione lenta continua' },
+  emergency: { name: "Riparazione d'emergenza", desc: 'Rimette in funzione una mitragliatrice distrutta', once: true },
+};
+let guns, planes, shots, wrecks, parts, crates, notes, score, time, spawn, state = 'start', overAt = 0;
+let timed, perms, nextGoal, choices, pickAt = 0, flakCool = 0;
 
 function reset() {
-  guns = [0, 1].map(i => ({ side: i, x: i ? .68 : .32, y: .42, life: CFG.life, touch: null, flash: 0 }));
-  planes = []; shots = []; wrecks = []; parts = []; score = 0; time = 0; spawn = 1;
+  guns = [0, 1].map(i => ({ side: i, x: i ? .68 : .32, y: .42, life: CFG.life, max: CFG.life, touch: null, flash: 0 }));
+  planes = []; shots = []; wrecks = []; parts = []; crates = []; notes = []; score = 0; time = 0; spawn = 1;
+  timed = {}; perms = { barrels: 0, armor: 0, mechanic: 0, emergency: 0 }; nextGoal = 1000; flakCool = 0;
+}
+const on = k => timed[k] > 0;
+const goalAfter = v => v < 1000 ? 1000 : v < 2500 ? 2500 : v < 5000 ? 5000 : v + 3000;
+function note(txt, color, x = .5, y = .45) { notes.push({ txt, color, x, y, t: 0 }); }
+function addScore(v) { score += on('double') ? v * 2 : v; }
+
+// Carte della promozione: posizione e dimensione
+function cardRects() {
+  const n = choices.length, cw = Math.min(W * .27, 230), gap = W * .025, ch = H * .42;
+  const x0 = (W - n * cw - (n - 1) * gap) / 2;
+  return choices.map((k, i) => ({ k, x: x0 + i * (cw + gap), y: H * .34, w: cw, h: ch }));
+}
+function openPick() {
+  const pool = Object.keys(PERMS).filter(k => !(PERMS[k].once && perms[k]));
+  choices = pool.sort(() => Math.random() - .5).slice(0, 3);
+  guns.forEach(p => p.touch = null);
+  state = 'pick'; pickAt = performance.now();
+}
+function applyPerm(k) {
+  perms[k]++;
+  if (k === 'armor') guns.forEach(p => { p.max += CFG.armor; if (p.life > 0) p.life += CFG.armor; });
+  if (k === 'emergency') { // ripara subito se c'è già un'arma distrutta, altrimenti resta di riserva
+    const dead = guns.find(p => p.life <= 0);
+    if (dead) { dead.life = dead.max * CFG.emergency; perms.emergency = 2; }
+  }
+  note(PERMS[k].name + '!', '#fff4d6');
+}
+function damageGun(gun, dmg) {
+  gun.life = Math.max(0, gun.life - dmg);
+  if (gun.life <= 0 && perms.emergency === 1) { // riparazione d'emergenza automatica
+    gun.life = gun.max * CFG.emergency; perms.emergency = 2;
+    note("Riparazione d'emergenza!", '#9ccc65', gun.side ? .75 : .25, .6);
+  }
 }
 reset();
 const alive = () => guns.filter(p => p.life > 0);
@@ -197,6 +267,12 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (state !== 'play' || H > W) goFull();
   if (H > W) return;
+  if (state === 'pick') {
+    if (performance.now() - pickAt < 700) return;
+    const c = cardRects().find(c => e.clientX > c.x && e.clientX < c.x + c.w && e.clientY > c.y && e.clientY < c.y + c.h);
+    if (c) { applyPerm(c.k); state = 'play'; }
+    return;
+  }
   if (state !== 'play') {
     if (performance.now() - overAt > 800) { reset(); state = 'play'; }
     return;
@@ -219,7 +295,7 @@ const release = e => guns.forEach(p => { if (p.touch && p.touch.id === e.pointer
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => cv.addEventListener(n, release));
 document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 
-const radius = o => o.bomber !== undefined
+const radius = o => o.crate ? 15 * H / 380 : o.bomber !== undefined
   ? (o.bomber ? 46 : 30) * (1.25 - o.z) * H / 380
   : (o.bomb ? 7 + 24 * o.t : 3 + 12 * o.t) * H / 380;
 function gunGeom(gun) {
@@ -302,13 +378,38 @@ function update(dt) {
     s.y = s.sy + (.82 - s.sy) * k;
     if (s.bomb && Math.random() < dt * 25)
       part({ kind: 'smoke', x: s.x * W, y: s.y * H, r: radius(s) * .4, grow: 12 * u, life: .8, a: .3 });
+    if (on('shield') && !s.bomb && inDome(s)) { // lo scudo ferma i proiettili
+      s.hp = 0;
+      for (let i = 0; i < 6; i++) {
+        const a = rnd(3.4, 6), v = rnd(60, 160) * u;
+        part({ kind: 'spark', x: s.x * W, y: s.y * H, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 200 * u, life: rnd(.2, .4), r: 1.2 });
+      }
+      continue;
+    }
     if (s.t >= 1) {
-      s.hp = 0; s.gun.life = Math.max(0, s.gun.life - (s.bomb ? CFG.bomb : CFG.bullet));
-      s.gun.flash = .3; boom(s.x, s.y, (s.bomb ? 55 : 22) * u, { dust: true, debris: s.bomb ? 7 : 2 });
-      shake = Math.max(shake, s.bomb ? 14 : 5);
+      const half = on('shield') ? .5 : 1;
+      s.hp = 0; damageGun(s.gun, (s.bomb ? CFG.bomb : CFG.bullet) * half);
+      s.gun.flash = .3; boom(s.x, s.y, (s.bomb ? 55 : 22) * u * (half < 1 ? .7 : 1), { dust: true, debris: s.bomb ? 7 : 2 });
+      shake = Math.max(shake, s.bomb ? 14 * half : 5);
       if (navigator.vibrate) navigator.vibrate(s.bomb ? 120 : 40);
     }
   }
+  for (const k in timed) if ((timed[k] -= dt) <= 0) delete timed[k];
+  for (const c of crates) { // casse col paracadute
+    c.t += dt; c.y += .055 * dt; c.x += Math.sin(c.t * 1.3) * .008 * dt;
+    if (c.y > .8) { c.hp = 0; part({ kind: 'dust', x: c.x * W, y: c.y * H, r: 8 * u, grow: 20 * u, life: 1, a: .6 }); }
+  }
+  if (on('flak') && (flakCool -= dt) <= 0 && planes.length) { // contraerea automatica
+    flakCool = CFG.flakEvery;
+    const p = planes[Math.floor(Math.random() * planes.length)], r = radius(p);
+    const fx = p.x + rnd(-r, r) * .4 / W, fy = p.y + rnd(-r, r) * .4 / H;
+    boom(fx, fy, 16 * u);
+    part({ kind: 'dark', x: fx * W, y: fy * H, r: 14 * u, grow: 22 * u, life: 2.2, a: .9 });
+    if ((p.hp -= CFG.flakDmg) <= 0) killPlane(p);
+  }
+  if (perms.mechanic) guns.forEach(p => { if (p.life > 0) p.life = Math.min(p.max, p.life + perms.mechanic * CFG.mechanic * dt); });
+  const dps = CFG.dps * (1 + perms.barrels * CFG.barrels) * (on('rapid') ? 2 : 1);
+  const pad = on('wide') ? CFG.widePad : CFG.hitPad;
   for (const gun of guns) {
     gun.flash = Math.max(0, gun.flash - dt);
     if (gun.life <= 0) gun.touch = null;
@@ -322,8 +423,8 @@ function update(dt) {
       part({ kind: 'smoke', x: m.mx, y: m.my, r: 5 * u, grow: 28 * u, life: .9, a: .35,
         vx: Math.cos(m.a) * 40 * u + 10 * u, vy: Math.sin(m.a) * 40 * u - 10 * u, drag: 1 });
     // Colpisce il bersaglio nel mirino: prima le minacce in arrivo
-    const hit = [...shots, ...planes].find(o => o.hp > 0 &&
-      Math.hypot((o.x - gun.x) * W, (o.y - gun.y) * H) < radius(o) + 14);
+    const hit = [...shots, ...crates, ...planes].find(o => o.hp > 0 &&
+      Math.hypot((o.x - gun.x) * W, (o.y - gun.y) * H) < radius(o) + pad);
     if (!hit) continue;
     const r = radius(hit);
     if (Math.random() < dt * 30) { // scintille dei colpi a segno
@@ -334,14 +435,10 @@ function update(dt) {
       }
       part({ kind: 'flash', x, y, r: 9 * u, life: .07 });
     }
-    if ((hit.hp -= CFG.dps * dt) <= 0) {
-      const plane = hit.bomber !== undefined;
-      score += plane ? (hit.bomber ? 300 : 100) : 20;
-      if (plane) {
-        boom(hit.x, hit.y, r * 1.1, { debris: hit.bomber ? 8 : 5 });
-        wrecks.push({ bomber: hit.bomber, x: hit.x, y: hit.y, z: hit.z, vx: hit.vx * .7, vy: -.02, rot: 0, spin: rnd(-1.6, 1.6) * (hit.bomber ? .35 : 1), burn: 1 });
-        shake = Math.max(shake, 3);
-      } else boom(hit.x, hit.y, 14 * u);
+    if ((hit.hp -= dps * dt) <= 0) {
+      if (hit.crate) openCrate(hit);
+      else if (hit.bomber !== undefined) killPlane(hit);
+      else { addScore(20); boom(hit.x, hit.y, 14 * u); }
     }
   }
   for (const w of wrecks) { // relitti in fiamme che precipitano
@@ -354,7 +451,34 @@ function update(dt) {
   wrecks = wrecks.filter(w => !w.done);
   planes = planes.filter(p => p.hp > 0 && p.x > -.15 && p.x < 1.15 && p.z > .08);
   shots = shots.filter(s => s.hp > 0);
+  crates = crates.filter(c => c.hp > 0);
   if (!alive().length) { state = 'over'; overAt = performance.now(); }
+  else if (score >= nextGoal) { nextGoal = goalAfter(nextGoal); openPick(); }
+}
+
+function dome(side) { return { x: W * (side ? .84 : .16), rx: H * .46, ry: H * .42 }; }
+function inDome(s) {
+  const d = dome(s.gun.side), dx = (s.x * W - d.x) / d.rx, dy = (s.y * H - H) / d.ry;
+  return s.gun.life > 0 && dx * dx + dy * dy < 1;
+}
+function killPlane(p) {
+  const r = radius(p);
+  p.hp = 0; addScore(p.bomber ? 300 : 100);
+  boom(p.x, p.y, r * 1.1, { debris: p.bomber ? 8 : 5 });
+  wrecks.push({ bomber: p.bomber, x: p.x, y: p.y, z: p.z, vx: p.vx * .7, vy: -.02, rot: 0, spin: rnd(-1.6, 1.6) * (p.bomber ? .35 : 1), burn: 1 });
+  shake = Math.max(shake, 3);
+  if (Math.random() < (p.bomber ? CFG.crateBomber : CFG.crateFighter)) {
+    const keys = Object.keys(TIMED);
+    crates.push({ crate: true, type: keys[Math.floor(Math.random() * keys.length)], x: p.x, y: Math.max(.08, p.y), hp: CFG.crateHp, t: 0 });
+  }
+}
+function openCrate(c) {
+  const b = TIMED[c.type], u = H / 380;
+  timed[c.type] = CFG.bonusTime; addScore(50);
+  part({ kind: 'flash', x: c.x * W, y: c.y * H, r: 40 * u, life: .3 });
+  for (let i = 0; i < 6; i++)
+    part({ kind: 'smoke', x: c.x * W + rnd(-10, 10) * u, y: c.y * H + rnd(-10, 10) * u, r: 10 * u, grow: 25 * u, life: 1.2, a: .6, tint: b.color });
+  note(b.name + '!', b.color, c.x, c.y);
 }
 
 // ---------- Disegno ----------
@@ -488,7 +612,9 @@ function drawParts(additive) {
     const k = p.t / p.life;
     if (additive !== (p.kind === 'fire' || p.kind === 'flash' || p.kind === 'spark')) continue;
     switch (p.kind) {
-      case 'dark': case 'smoke': case 'dust': spr(SPR[p.kind], p.x, p.y, p.r, (p.a || .8) * (1 - k) * Math.min(1, p.t * 6)); break;
+      case 'dark': case 'smoke': case 'dust':
+        if (p.tint) { g.globalAlpha = (p.a || .8) * (1 - k) * .5; disc(p.x, p.y, p.r * .6, p.tint); break; }
+        spr(SPR[p.kind], p.x, p.y, p.r, (p.a || .8) * (1 - k) * Math.min(1, p.t * 6)); break;
       case 'fire': spr(SPR.fire, p.x, p.y, p.r, 1 - k); break;
       case 'flash': spr(SPR.glow, p.x, p.y, p.r, (1 - k) * (1 - k)); break;
       case 'spark':
@@ -557,17 +683,80 @@ function drawGun(gun) {
   }
 }
 
+function drawCrate(c) {
+  const u = H / 380, s = 8 * u, col = TIMED[c.type].color, cy = -s * 3.4, cr = s * 2.5;
+  g.save(); g.translate(c.x * W, c.y * H); g.rotate(Math.sin(c.t * 1.3) * .12);
+  g.strokeStyle = 'rgba(40,35,30,.75)'; g.lineWidth = 1; g.beginPath(); // funi
+  for (const k of [-1, -.35, .35, 1]) { g.moveTo(k * cr, cy); g.lineTo(k * s * .7, -s); }
+  g.stroke();
+  g.fillStyle = grad(0, cy - cr * .8, 0, cy, '#f3eee2', '#b3aa96'); // paracadute
+  g.beginPath(); g.ellipse(0, cy, cr, cr * .75, 0, Math.PI, 0); g.fill();
+  g.fillStyle = col; g.beginPath(); g.ellipse(0, cy, cr * .34, cr * .75, 0, Math.PI, 0); g.fill();
+  g.fillStyle = grad(-s, -s, s, s, '#a8804e', '#6b4e2c'); g.fillRect(-s, -s, 2 * s, 2 * s); // cassa
+  g.fillStyle = col; g.fillRect(-s, -s * .3, 2 * s, s * .6);
+  g.strokeStyle = '#3e2c18'; g.lineWidth = 1.2; g.strokeRect(-s, -s, 2 * s, 2 * s);
+  g.restore();
+}
+function drawShield() {
+  const pulse = .5 + .5 * Math.sin(clock * 6), fade = Math.min(1, timed.shield / 1.5);
+  for (const gun of guns) {
+    if (gun.life <= 0) continue;
+    const d = dome(gun.side);
+    g.beginPath(); g.ellipse(d.x, H, d.rx, d.ry, 0, Math.PI, 0);
+    g.globalAlpha = (.08 + .05 * pulse) * fade; g.fillStyle = '#4fc3f7'; g.fill();
+    g.globalAlpha = (.45 + .25 * pulse) * fade; g.strokeStyle = '#9be7ff'; g.lineWidth = 2; g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+function drawBonusHud() {
+  const keys = Object.keys(timed), pw = 58, gap = 6;
+  let x = W / 2 - (keys.length * (pw + gap) - gap) / 2;
+  for (const k of keys) {
+    const b = TIMED[k], f = Math.min(1, timed[k] / CFG.bonusTime);
+    roundRect(x, 40, pw, 17, 8); g.fillStyle = '#000a'; g.fill();
+    g.save(); g.clip(); g.globalAlpha = .75; g.fillStyle = b.color; g.fillRect(x, 40, pw * f, 17); g.restore();
+    text(b.short, x + pw / 2, 53, 11);
+    x += pw + gap;
+  }
+  const lv = [];
+  if (perms.barrels) lv.push(`Canne ${perms.barrels}`);
+  if (perms.armor) lv.push(`Corazza ${perms.armor}`);
+  if (perms.mechanic) lv.push(`Meccanico ${perms.mechanic}`);
+  if (perms.emergency === 1) lv.push('Emergenza pronta');
+  if (lv.length) text(lv.join(' · '), W / 2, keys.length ? 74 : 54, 11, 'center', '#e8dcc0', 600);
+  for (const n of notes) { // scritte dei bonus raccolti
+    g.globalAlpha = Math.max(0, 1 - n.t / 1.6);
+    text(n.txt, n.x * W, n.y * H - n.t * 40, 18, 'center', n.color);
+  }
+  g.globalAlpha = 1;
+}
+function drawPick() {
+  g.fillStyle = '#101c2be6'; g.fillRect(0, 0, W, H);
+  text('Promozione!', W / 2, H * .17, 30, 'center', '#ffd166');
+  text('Scegli un potenziamento permanente', W / 2, H * .26, 15);
+  const ready = performance.now() - pickAt > 700;
+  for (const c of cardRects()) {
+    const P = PERMS[c.k];
+    roundRect(c.x, c.y, c.w, c.h, 12); g.fillStyle = '#1e3048'; g.fill();
+    g.strokeStyle = ready ? '#d8a53c' : '#6b5a33'; g.lineWidth = 2; g.stroke();
+    const y = wrapText(P.name, c.x + c.w / 2, c.y + c.h * .22, c.w * .86, 16, '#fff4d6', 700);
+    wrapText(P.desc, c.x + c.w / 2, y + 26, c.w * .84, 13, '#d9cfb8');
+    text(P.once ? 'Una volta sola' : `Livello ${perms[c.k]} → ${perms[c.k] + 1}`, c.x + c.w / 2, c.y + c.h - 16, 12, 'center', '#9ccc65', 600);
+  }
+  if (ready) text('Tocca una carta', W / 2, H * .88, 14);
+}
+
 function drawHud(gun) {
   if (gun.life > 0) {
-    const x = gun.x * W, y = gun.y * H;
+    const x = gun.x * W, y = gun.y * H, k = on('wide') ? 1.7 : 1;
     g.strokeStyle = gun.side ? '#7fe0d4' : '#ffb04a'; g.lineWidth = 1.5;
-    g.beginPath(); g.arc(x, y, 18, 0, 7);
-    g.moveTo(x - 27, y); g.lineTo(x - 9, y); g.moveTo(x + 9, y); g.lineTo(x + 27, y);
-    g.moveTo(x, y - 27); g.lineTo(x, y - 9); g.moveTo(x, y + 9); g.lineTo(x, y + 27); g.stroke();
+    g.beginPath(); g.arc(x, y, 18 * k, 0, 7);
+    g.moveTo(x - 27 * k, y); g.lineTo(x - 9 * k, y); g.moveTo(x + 9 * k, y); g.lineTo(x + 27 * k, y);
+    g.moveTo(x, y - 27 * k); g.lineTo(x, y - 9 * k); g.moveTo(x, y + 9 * k); g.lineTo(x, y + 27 * k); g.stroke();
   }
   const bw = W * .22, hx = gun.side ? W * .93 - bw : W * .07;
   g.fillStyle = '#0006'; g.fillRect(hx, 16, bw, 10);
-  g.fillStyle = gun.life > 35 ? '#9ccc65' : '#e4572e'; g.fillRect(hx, 16, bw * gun.life / CFG.life, 10);
+  g.fillStyle = gun.life > gun.max * .35 ? '#9ccc65' : '#e4572e'; g.fillRect(hx, 16, bw * Math.min(1, gun.life / gun.max), 10);
   text(gun.life <= 0 ? 'Fuori uso' : gun.side ? 'Destra' : 'Sinistra', hx + bw / 2, 42, 13);
 }
 
@@ -576,16 +765,20 @@ function draw() {
   if (shake > 0) g.translate(rnd(-shake, shake), rnd(-shake, shake));
   drawSky();
   [...wrecks, ...planes].sort((a, b) => b.z - a.z).forEach(drawPlane);
+  crates.forEach(drawCrate);
   shots.forEach(drawShot);
   drawParts(false);
   g.globalCompositeOperation = 'lighter'; drawParts(true); g.globalCompositeOperation = 'source-over';
   guns.forEach(drawGun);
+  if (on('shield')) drawShield();
   g.restore();
   g.drawImage(vig, 0, 0, W, H);
   g.save(); g.globalAlpha = .05; g.fillStyle = grainPat; // grana della pellicola
   g.translate(-rnd(0, 128), -rnd(0, 128)); g.fillRect(0, 0, W + 128, H + 128); g.restore();
   guns.forEach(drawHud);
   text(score, W / 2, 30, 22);
+  drawBonusHud();
+  if (state === 'pick' && H <= W) return drawPick();
   if (state !== 'play' || H > W) {
     g.fillStyle = '#101c2bd9'; g.fillRect(0, 0, W, H);
     if (H > W) return text('Ruota il telefono', W / 2, H / 2, 24);
@@ -601,7 +794,10 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, .05); last = now;
   clock += dt; shake = Math.max(0, shake - dt * 40);
   if (state === 'play' && H <= W) update(dt);
-  updateParts(dt);
+  if (state !== 'pick') {
+    updateParts(dt);
+    notes.forEach(n => n.t += dt); notes = notes.filter(n => n.t < 1.6);
+  }
   draw();
   requestAnimationFrame(loop);
 }
