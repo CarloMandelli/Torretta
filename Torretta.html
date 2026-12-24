@@ -99,7 +99,7 @@ const grainPat = g.createPattern(grainCv, 'repeat');
 const scratch = canvas(256, 256), sg = scratch.getContext('2d');
 
 // ---------- Scenario (rigenerato a ogni ridimensionamento) ----------
-let bg, fg, vig, cloudImgs = [];
+let bg, vig, cloudImgs = [];
 const HAZE = '240,186,140';
 function buildScene() {
   let b; [bg, b] = layer(W, H);
@@ -140,22 +140,6 @@ function buildScene() {
         b.fillRect(0, H * (base - amp * .2), W, H);
       }
     });
-
-  // sacchetti di sabbia davanti alle mitragliatrici
-  let f; [fg, f] = layer(W, H);
-  const bw = H * .12, bh = H * .05;
-  seed = 99;
-  for (const cx of [W * .16, W * .84]) for (let row = 2; row >= 0; row--) {
-    const y = H * (1.02 - row * .042), span = H * (.36 - row * .07);
-    for (let x = cx - span; x <= cx + span; x += bw * .85) {
-      const px = x + (row % 2) * bw * .42 + (srnd() - .5) * 4;
-      f.fillStyle = rad(f, px - bw * .15, y - bh * .3, bw * .7, [[0, '#9b8a66'], [.6, '#6b5c40'], [1, '#2e271b']]);
-      f.beginPath(); f.ellipse(px, y, bw * .5, bh * .55, (srnd() - .5) * .15, 0, 7); f.fill();
-      f.strokeStyle = 'rgba(30,24,16,.6)'; f.lineWidth = 1; f.stroke();
-      f.strokeStyle = 'rgba(40,32,22,.45)';
-      f.beginPath(); f.moveTo(px - bw * .4, y); f.quadraticCurveTo(px, y + bh * .2, px + bw * .4, y); f.stroke();
-    }
-  }
 
   let v; [vig, v] = layer(W, H);
   v.fillStyle = rad(v, W / 2, H * .45, Math.hypot(W, H) * .6, [[0, 'rgba(0,0,0,0)'], [.55, 'rgba(0,0,0,0)'], [1, 'rgba(12,6,0,.55)']]);
@@ -545,14 +529,17 @@ function drawGun(gun) {
   if (broken) { g.strokeStyle = '#000'; g.lineWidth = 4; g.beginPath(); g.moveTo(len * .3, -w); g.lineTo(len * .4, 0); g.lineTo(len * .34, w); g.stroke(); }
   if (gun.flash) poly('#ff5a3655', [[0, -w * 1.3], [len * .93, -w * .5], [len * .93, w * .5], [0, w * 1.3]]);
   if (firing) {
-    const m = len * 1.12, pts = [];
-    for (let i = 0; i < 12; i++) {
-      const d = i % 2 ? w * .3 : rnd(w * .7, w * 1.6);
-      pts.push([m + Math.cos(i * .52) * d * 1.4, Math.sin(i * .52) * d]);
+    if (Math.random() < .6) { // vampa breve e intermittente, senza bagliore
+      const m = len * 1.1, pts = [];
+      for (let i = 0; i < 10; i++) {
+        const d = i % 2 ? w * .12 : rnd(w * .25, w * .55);
+        pts.push([m + Math.cos(i * .628) * d * 1.3, Math.sin(i * .628) * d]);
+      }
+      g.globalAlpha = rnd(.35, .6);
+      poly('#e08a3a', pts);
+      oval(m + w * .1, 0, w * .25, w * .12, '#f2b866');
+      g.globalAlpha = 1;
     }
-    g.globalCompositeOperation = 'lighter';
-    poly('#ffb347', pts); spr(SPR.glow, m, 0, w * 1.8, 1); spr(SPR.fire, m + w * .3, 0, w * .9, 1);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
     const k = time * 4 % 1; // bossolo espulso
     g.fillStyle = '#e0b85a'; g.fillRect(len * .34 - k * 50, w * (1 + k * 3), len * .035, w * .22);
   }
@@ -587,10 +574,6 @@ function draw() {
   drawParts(false);
   g.globalCompositeOperation = 'lighter'; drawParts(true); g.globalCompositeOperation = 'source-over';
   guns.forEach(drawGun);
-  g.drawImage(fg, 0, 0, W, H);
-  g.globalCompositeOperation = 'lighter'; // la volata illumina la scena
-  for (const gun of guns) if (gun.touch) { const m = gunGeom(gun); spr(SPR.glow, m.mx, m.my, H * .5, rnd(.08, .16)); }
-  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   g.restore();
   g.drawImage(vig, 0, 0, W, H);
   g.save(); g.globalAlpha = .05; g.fillStyle = grainPat; // grana della pellicola
