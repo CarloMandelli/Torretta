@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Torretta</title>
+<meta name="claude:search" content="Minigioco per smartphone in orizzontale: si difende una torretta con due mitragliatrici, una per pollice, abbattendo caccia, bombardieri, bombe e proiettili.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#24384f;font-family:system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let W, H, last = 0;
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d;
+  g.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+// Valori da regolare per bilanciare il gioco
+const CFG = { life: 100, bullet: 7, bomb: 22, dps: 10, aim: 1.8 };
+const rnd = (a, b) => a + Math.random() * (b - a);
+let guns, planes, shots, booms, score, time, spawn, state = 'start', overAt = 0;
+
+function reset() {
+  guns = [0, 1].map(i => ({ side: i, x: i ? .68 : .32, y: .42, life: CFG.life, touch: null, flash: 0 }));
+  planes = []; shots = []; booms = []; score = 0; time = 0; spawn = 1;
+}
+reset();
+const alive = () => guns.filter(p => p.life > 0);
+
+// Input: metà schermo = una mitragliatrice (mira relativa, fuoco finché premi)
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (H > W) return;
+  if (state !== 'play') {
+    if (performance.now() - overAt > 800) { reset(); state = 'play'; }
+    return;
+  }
+  const gun = guns[e.clientX < W / 2 ? 0 : 1];
+  if (gun.life <= 0 || gun.touch) return;
+  gun.touch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  for (const p of guns) {
+    const t = p.touch;
+    if (!t || t.id !== e.pointerId) continue;
+    p.x = Math.max(.02, Math.min(.98, p.x + (e.clientX - t.x) / W * CFG.aim));
+    p.y = Math.max(.05, Math.min(.75, p.y + (e.clientY - t.y) / H * CFG.aim));
+    t.x = e.clientX; t.y = e.clientY;
+  }
+});
+const release = e => guns.forEach(p => { if (p.touch && p.touch.id === e.pointerId) p.touch = null; });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => cv.addEventListener(n, release));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+function addPlane() {
+  const bomber = Math.random() < Math.min(.4, .15 + time / 300), dir = Math.random() < .5 ? 1 : -1;
+  planes.push(bomber
+    ? { bomber, x: dir > 0 ? -.08 : 1.08, y: rnd(.1, .25), vx: dir * rnd(.06, .09), z: rnd(.3, .6), hp: 22, cool: 2 }
+    : { bomber, x: rnd(.1, .9), y: rnd(.1, .45), vx: dir * rnd(.03, .1), z: 1, hp: 7, cool: rnd(1.5, 3) });
+}
+function fire(p) {
+  const t = alive();
+  if (!t.length) return;
+  shots.push({ bomb: p.bomber, sx: p.x, sy: p.y, x: p.x, y: p.y, t: 0, dur: p.bomber ? 4.5 : 2.6,
+    gun: t[Math.floor(Math.random() * t.length)], hp: p.bomber ? 3 : 1.2 });
+}
+const boom = (x, y, r) => booms.push({ x, y, r, t: 0 });
+const radius = o => o.bomber !== undefined
+  ? (o.bomber ? 46 : 30) * (1.25 - o.z) * H / 380
+  : (o.bomb ? 7 + 24 * o.t : 3 + 12 * o.t) * H / 380;
+
+function update(dt) {
+  time += dt;
+  if ((spawn -= dt) <= 0) { addPlane(); spawn = Math.max(1.1, 3.5 - time / 40); }
+  for (const p of planes) {
+    p.x += p.vx * dt;
+    if (!p.bomber) {
+      p.z -= dt * .11;
+      if (p.x < .05 || p.x > .95) p.vx = -p.vx;
+    }
+    if ((p.cool -= dt) <= 0 && p.x > .05 && p.x < .95) { fire(p); p.cool = p.bomber ? 2.8 : rnd(1.6, 2.6); }
+  }
+  for (const s of shots) {
+    s.t += dt / s.dur;
+    const tx = s.gun.side ? .8 : .2, k = s.t * s.t;
+    s.x = s.sx + (tx - s.sx) * k;
+    s.y = s.sy + (.82 - s.sy) * k;
+    if (s.t >= 1) {
+      s.hp = 0; s.gun.life = Math.max(0, s.gun.life - (s.bomb ? CFG.bomb : CFG.bullet));
+      s.gun.flash = .3; boom(s.x, s.y, s.bomb ? 70 : 30);
+      if (navigator.vibrate) navigator.vibrate(s.bomb ? 120 : 40);
+    }
+  }
+  for (const gun of guns) {
+    gun.flash = Math.max(0, gun.flash - dt);
+    if (gun.life <= 0) gun.touch = null;
+    if (!gun.touch) continue;
+    // Colpisce il bersaglio nel mirino: prima le minacce in arrivo
+    const hit = [...shots, ...planes].find(o => o.hp > 0 &&
+      Math.hypot((o.x - gun.x) * W, (o.y - gun.y) * H) < radius(o) + 14);
+    if (hit && (hit.hp -= CFG.dps * dt) <= 0) {
+      const plane = hit.bomber !== undefined;
+      score += plane ? (hit.bomber ? 300 : 100) : 20;
+      boom(hit.x, hit.y, plane ? radius(hit) * 1.8 : 22);
+    }
+  }
+  planes = planes.filter(p => p.hp > 0 && p.x > -.15 && p.x < 1.15 && p.z > .08);
+  shots = shots.filter(s => s.hp > 0);
+  if (!alive().length) { state = 'over'; overAt = performance.now(); }
+}
+
+function poly(color, pts) {
+  g.fillStyle = color; g.beginPath();
+  pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.fill();
+}
+function disc(x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+function oval(x, y, rx, ry, color, a = 0) { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); }
+function text(s, x, y, size, align = 'center') {
+  g.font = `700 ${size}px system-ui,sans-serif`; g.textAlign = align; g.fillStyle = '#fff4d6'; g.fillText(s, x, y);
+}
+function grad(x0, y0, x1, y1, ...c) {
+  const l = g.createLinearGradient(x0, y0, x1, y1);
+  c.forEach((v, i) => l.addColorStop(i / (c.length - 1), v));
+  return l;
+}
+function glow(x, y, r, inner, outer) {
+  const q = g.createRadialGradient(x, y, 0, x, y, r);
+  q.addColorStop(0, inner); q.addColorStop(1, outer); disc(x, y, r, q);
+}
+
+function drawSky() {
+  g.fillStyle = grad(0, 0, 0, H * .8, '#1b3050', '#5f7f9e', '#d9a679', '#f2c894'); g.fillRect(0, 0, W, H);
+  glow(W * .7, H * .6, H * .45, '#fff0c099', '#fff0c000');
+  for (let i = 0; i < 7; i++) { // nuvole
+    const x = (i * .19 * W + time * (4 + i)) % (W * 1.3) - W * .15, y = H * (.1 + (i * 37 % 40) / 100);
+    for (let j = 0; j < 5; j++)
+      oval(x + j * H * .07, y + (j % 2) * H * .015, H * .11, H * .028, '#f6e3d526');
+  }
+  [['#6d7687', .68, .07], ['#4a5258', .74, .05], ['#2c332c', .81, .03]].forEach(([c, base, amp], n) => {
+    const pts = [[0, H]];
+    for (let i = 0; i <= 24; i++)
+      pts.push([W * i / 24, H * (base + amp * Math.sin(i * (.7 + n * .4) + n * 2) + amp * .4 * Math.sin(i * 2.3))]);
+    poly(c, [...pts, [W, H]]);
+  });
+}
+
+function drawPlane(p) {
+  const r = radius(p), body = grad(0, -r * .4, 0, r * .4, '#8a957f', '#47513f', '#1e241c');
+  g.save(); g.translate(p.x * W, p.y * H);
+  g.globalAlpha = 1 - Math.max(0, p.z - .3) * .5; // foschia in lontananza
+  if (p.bomber) { // vista di fianco
+    g.scale(p.vx > 0 ? 1 : -1, 1);
+    poly('#333b30', [[-r * 1.2, -r * .05], [-r * 1.55, -r * .7], [-r * 1.25, -r * .7], [-r * .8, -r * .1]]);
+    oval(-r * 1.25, -r * .05, r * .35, r * .07, '#56604b');
+    oval(0, 0, r * 1.5, r * .27, body);
+    oval(r * 1.22, -r * .06, r * .22, r * .13, '#a9cbd8'); // muso vetrato
+    poly('#566049', [[r * .45, 0], [-r * .25, r * .42], [-r * .65, r * .42], [-r * .2, 0]]); // ala
+    for (const [x, y] of [[r * .3, r * .15], [-r * .1, r * .36]]) {
+      oval(x, y, r * .3, r * .11, body);
+      oval(x + r * .32, y, r * .03, r * .3, '#dfe6e866');
+    }
+  } else { // vista frontale
+    g.rotate(-p.vx * 2.5);
+    const wing = grad(0, -r * .2, 0, r * .2, '#9aa4ad', '#3a434d');
+    for (const s of [-1, 1]) {
+      poly(wing, [[0, -r * .04], [s * r * 1.55, -r * .24], [s * r * 1.6, -r * .17], [0, r * .18]]);
+      poly('#2b333c', [[0, -r * .1], [s * r * .6, -r * .24], [s * r * .6, -r * .18], [0, 0]]);
+    }
+    poly('#454f59', [[-r * .06, -r * .15], [0, -r * .75], [r * .06, -r * .15]]);
+    disc(0, 0, r * .3, grad(-r * .2, -r * .3, r * .2, r * .3, '#aab3bb', '#1d242b'));
+    oval(0, -r * .24, r * .12, r * .09, '#a9cbd8');
+    disc(0, 0, r * .55, '#e8eef022');
+    for (let i = 0; i < 3; i++) oval(0, 0, r * .55, r * .025, '#20262c88', time * 25 + i * 1.05);
+    disc(0, 0, r * .09, '#d8a53c');
+  }
+  g.restore();
+}
+
+function drawShot(s) {
+  const r = radius(s), x = s.x * W, y = s.y * H;
+  const a = Math.atan2((.82 - s.sy) * H, ((s.gun.side ? .8 : .2) - s.sx) * W);
+  if (s.bomb) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    poly('#2a2e26', [[-r * .7, 0], [-r * 1.6, -r * .7], [-r * 1.3, 0], [-r * 1.6, r * .7]]);
+    oval(0, 0, r * 1.15, r * .6, grad(0, -r * .6, 0, r * .6, '#8d9482', '#30362a', '#0d0f0b'));
+    oval(r * .55, 0, r * .14, r * .46, '#d8a53c');
+    g.restore();
+  } else {
+    g.strokeStyle = grad(x - Math.cos(a) * r * 6, y - Math.sin(a) * r * 6, x, y, '#ff7a1800', '#ffd166');
+    g.lineWidth = r; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x - Math.cos(a) * r * 6, y - Math.sin(a) * r * 6); g.lineTo(x, y); g.stroke();
+    glow(x, y, r * 2, '#fffbe0', '#ff9f1c00');
+  }
+}
+
+function drawBoom(b) {
+  const x = b.x * W, y = b.y * H, t = b.t;
+  g.globalAlpha = Math.max(0, 1 - t / 1.1);
+  for (let i = 0; i < 6; i++)
+    glow(x + Math.cos(i * 2.4) * b.r * t, y + Math.sin(i * 2.4) * b.r * t * .7 - t * 30, b.r * (.4 + t * .6), '#2b2826cc', '#2b282600');
+  if (t < .4) {
+    g.globalAlpha = 1 - t / .4;
+    glow(x, y, b.r * (.7 + t * 3), '#fff6c8', '#ff6a0000');
+    for (let i = 0; i < 10; i++)
+      disc(x + Math.cos(i * 1.9) * b.r * (.3 + t * 6), y + Math.sin(i * 1.9) * b.r * (.3 + t * 6) + t * t * 200, 2.5, '#ffb347');
+  }
+  g.globalAlpha = 1;
+}
+
+function drawGun(gun) {
+  const bx = W * (gun.side ? .84 : .16), by = H * 1.25;
+  const a = Math.atan2(gun.y * H - by, gun.x * W - bx);
+  const len = H * .58, w = H * .075, broken = gun.life <= 0, firing = !!gun.touch;
+  const steel = (h, hi = '#8c979e') => grad(0, -h, 0, h, '#252b30', hi, '#414a51', '#121518');
+  g.save(); g.translate(bx, by); g.rotate(broken ? -Math.PI / 2 + (gun.side ? .5 : -.5) : a);
+  g.translate(firing ? -rnd(0, 9) : 0, 0);
+  if (gun.side) g.scale(1, -1);
+  // canna e manicotto forato
+  g.fillStyle = steel(w * .25); g.fillRect(len * .9, -w * .25, len * .17, w * .5);
+  poly(steel(w * .6), [[len * .6, -w * .65], [len * .93, -w * .42], [len * .93, w * .42], [len * .6, w * .65]]);
+  for (let i = 0; i < 6; i++)
+    for (const k of [-.22, .22]) oval(len * (.65 + i * .048), w * k, len * .013, w * .1, '#0b0d0f');
+  g.fillStyle = '#171b1e'; g.fillRect(len * 1.05, -w * .34, len * .05, w * .68);
+  g.fillRect(len * .9, -w * .8, len * .02, w * .5); // mirino
+  // castello
+  poly(steel(w * 1.15), [[0, -w * 1.3], [len * .5, -w], [len * .62, -w * .7], [len * .62, w * .7], [len * .5, w], [0, w * 1.3]]);
+  g.strokeStyle = '#0009'; g.lineWidth = 2; g.strokeRect(len * .24, -w * .62, len * .28, w * 1.05);
+  for (let i = 0; i < 6; i++) disc(len * (.2 + i * .07), w * .72, 2.5, '#aeb8be');
+  for (let i = 0; i < 9; i++) { // nastro munizioni
+    const x = len * (.44 - i * .045) - (firing ? (time * 300) % (len * .045) : 0), y = -w * (1.15 + i * i * .035);
+    g.fillStyle = grad(x, 0, x + len * .03, 0, '#7a5a1e', '#f0cc72', '#7a5a1e');
+    g.fillRect(x, y - w * .65, len * .03, w * .65);
+    poly('#b06a3b', [[x, y - w * .65], [x + len * .015, y - w * .95], [x + len * .03, y - w * .65]]);
+  }
+  if (broken) { g.strokeStyle = '#000'; g.lineWidth = 4; g.beginPath(); g.moveTo(len * .3, -w); g.lineTo(len * .4, 0); g.lineTo(len * .34, w); g.stroke(); }
+  if (gun.flash) poly('#ff5a3655', [[0, -w * 1.3], [len * .93, -w * .5], [len * .93, w * .5], [0, w * 1.3]]);
+  if (firing) {
+    const m = len * 1.12, pts = [];
+    for (let i = 0; i < 12; i++) {
+      const d = i % 2 ? w * .3 : rnd(w * .7, w * 1.6);
+      pts.push([m + Math.cos(i * .52) * d * 1.4, Math.sin(i * .52) * d]);
+    }
+    poly('#ffb347', pts); glow(m, 0, w, '#ffffff', '#ffd16600');
+    const k = time * 4 % 1; // bossolo espulso
+    g.fillStyle = '#e0b85a'; g.fillRect(len * .34 - k * 50, w * (1 + k * 3), len * .035, w * .22);
+  }
+  g.restore();
+  if (gun.life < 40) // fumo dai danni
+    for (let i = 0; i < 4; i++) {
+      const k = (time * .7 + i / 4) % 1;
+      glow(bx + Math.cos(a) * len * .5 + k * 25, by + Math.sin(a) * len * .5 - k * 110, 10 + k * 35, `rgba(35,32,30,${.7 * (1 - k)})`, '#23201e00');
+    }
+  if (firing) { // tracciante
+    g.strokeStyle = '#ffe29a'; g.lineWidth = 2.5; g.setLineDash([22, 60]); g.lineDashOffset = -time * 1100;
+    g.beginPath(); g.moveTo(bx + Math.cos(a) * len * 1.1, by + Math.sin(a) * len * 1.1); g.lineTo(gun.x * W, gun.y * H); g.stroke();
+    g.setLineDash([]);
+  }
+  if (!broken) {
+    const x = gun.x * W, y = gun.y * H;
+    g.strokeStyle = gun.side ? '#7fe0d4' : '#ffb04a'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(x, y, 18, 0, 7);
+    g.moveTo(x - 27, y); g.lineTo(x - 9, y); g.moveTo(x + 9, y); g.lineTo(x + 27, y);
+    g.moveTo(x, y - 27); g.lineTo(x, y - 9); g.moveTo(x, y + 9); g.lineTo(x, y + 27); g.stroke();
+  }
+  const bw = W * .22, hx = gun.side ? W * .93 - bw : W * .07;
+  g.fillStyle = '#0006'; g.fillRect(hx, 16, bw, 10);
+  g.fillStyle = gun.life > 35 ? '#9ccc65' : '#e4572e'; g.fillRect(hx, 16, bw * gun.life / CFG.life, 10);
+  text(broken ? 'Fuori uso' : gun.side ? 'Destra' : 'Sinistra', hx + bw / 2, 42, 13);
+}
+
+function draw(dt) {
+  drawSky();
+  [...planes].sort((a, b) => b.z - a.z).forEach(drawPlane);
+  shots.forEach(drawShot);
+  booms = booms.filter(b => (b.t += dt) < 1.1);
+  booms.forEach(drawBoom);
+  guns.forEach(drawGun);
+  text(score, W / 2, 30, 22);
+  if (state !== 'play' || H > W) {
+    g.fillStyle = '#101c2bd9'; g.fillRect(0, 0, W, H);
+    if (H > W) return text('Ruota il telefono', W / 2, H / 2, 24);
+    text(state === 'over' ? 'Torretta distrutta' : 'Torretta', W / 2, H * .36, 34);
+    text(state === 'over' ? `Punti: ${score}` : 'Un pollice per lato: trascina per mirare e sparare', W / 2, H * .53, 16);
+    text(state === 'over' ? 'Tocca per rigiocare' : 'Tocca per iniziare', W / 2, H * .7, 18);
+  }
+}
+
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, .05); last = now;
+  if (state === 'play' && H <= W) update(dt);
+  draw(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
