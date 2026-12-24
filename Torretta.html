@@ -487,11 +487,12 @@ function drawShot(s) {
     oval(-r * .1, -r * .3, r * .6, r * .08, '#ffffff30');
     g.restore();
   } else {
-    g.strokeStyle = grad(x - Math.cos(a) * r * 6, y - Math.sin(a) * r * 6, x, y, '#ff7a1800', '#ffd166');
-    g.lineWidth = r; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(x - Math.cos(a) * r * 6, y - Math.sin(a) * r * 6); g.lineTo(x, y); g.stroke();
-    g.globalCompositeOperation = 'lighter'; spr(SPR.glow, x, y, r * 3, 1);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    // tracciante: scia dritta e sottile, luminosa dietro; la punta resta scura
+    const L = r * 11, ex = x - Math.cos(a) * L, ey = y - Math.sin(a) * L;
+    g.lineCap = 'butt'; g.lineWidth = Math.max(1.2, r * .35);
+    g.strokeStyle = lin(g, ex, ey, x, y, [[0, 'rgba(255,140,50,0)'], [.55, 'rgba(255,160,70,.45)'], [.85, 'rgba(255,185,105,.6)'], [.94, 'rgba(120,90,60,.8)'], [1, 'rgba(60,50,40,.9)']]);
+    g.beginPath(); g.moveTo(ex, ey); g.lineTo(x, y); g.stroke();
+    disc(x, y, Math.max(.8, r * .2), '#3b342d');
   }
 }
 
