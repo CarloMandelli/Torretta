@@ -5,6 +5,12 @@
 <title>Torretta</title>
 <meta name="claude:search" content="Minigioco per smartphone in orizzontale: si difende una torretta con due mitragliatrici, una per pollice, abbattendo caccia, bombardieri, bombe e proiettili.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Torretta">
+<meta name="theme-color" content="#24384f">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#24384f;font-family:system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -23,6 +29,18 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
+// Schermo intero: Fullscreen API (Android) o "Aggiungi a Home" (iPhone)
+const fsEl = document.documentElement;
+const canFS = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen);
+const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFull() {
+  if (standalone || isFS() || !canFS) return;
+  const req = fsEl.requestFullscreen ? fsEl.requestFullscreen({ navigationUI: 'hide' }) : fsEl.webkitRequestFullscreen();
+  Promise.resolve(req).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
+}
+const iosHint = !standalone && !canFS && /iPhone|iPod/.test(navigator.userAgent);
+
 // Valori da regolare per bilanciare il gioco
 const CFG = { life: 100, bullet: 7, bomb: 22, dps: 10, aim: 1.8 };
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -38,6 +56,7 @@ const alive = () => guns.filter(p => p.life > 0);
 // Input: metà schermo = una mitragliatrice (mira relativa, fuoco finché premi)
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
+  if (state !== 'play' || H > W) goFull();
   if (H > W) return;
   if (state !== 'play') {
     if (performance.now() - overAt > 800) { reset(); state = 'play'; }
@@ -292,6 +311,7 @@ function draw(dt) {
     text(state === 'over' ? 'Torretta distrutta' : 'Torretta', W / 2, H * .36, 34);
     text(state === 'over' ? `Punti: ${score}` : 'Un pollice per lato: trascina per mirare e sparare', W / 2, H * .53, 16);
     text(state === 'over' ? 'Tocca per rigiocare' : 'Tocca per iniziare', W / 2, H * .7, 18);
+    if (iosHint) text('Schermo intero: Condividi → Aggiungi alla schermata Home', W / 2, H * .85, 13);
   }
 }
 

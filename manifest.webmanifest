@@ -1,0 +1,9 @@
+{
+  "name": "Torretta",
+  "short_name": "Torretta",
+  "start_url": "Torretta.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#24384f",
+  "theme_color": "#24384f"
+}
