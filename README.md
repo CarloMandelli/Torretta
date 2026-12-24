@@ -1,0 +1,93 @@
+# Torretta
+
+A small browser game for smartphones played in landscape. You defend a turret with two machine guns, one for each thumb, shooting down fighters, bombers, bombs and bullets before they destroy you.
+
+The whole game is a single HTML file with no dependencies and no build step.
+
+## Play online
+
+Open **https://carlomandelli.github.io/Torretta/Torretta.html** on your phone and rotate it to landscape.
+
+The version number is shown under the title on the start screen. If you don't see the latest version, reload the page (GitHub Pages and the browser may cache it for a few minutes).
+
+## Install on your phone (full screen)
+
+### Android (Chrome)
+The game switches to full screen and locks landscape orientation automatically when you tap to start.
+To keep it on your home screen: open the menu **⋮ → Add to Home screen** (or **Install app**).
+
+### iPhone (Safari)
+Safari on iPhone doesn't let web pages go full screen, so add the game to the home screen:
+1. Tap the **Share** button.
+2. Choose **Add to Home Screen**.
+3. Launch Torretta from the new icon: it opens full screen, without the browser bars.
+
+## Run locally
+
+```sh
+git clone https://github.com/CarloMandelli/Torretta.git
+cd Torretta
+```
+
+Open `Torretta.html` in a browser. To try it on a phone on the same network, serve the folder:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open `http://<your-computer-ip>:8000/Torretta.html` on the phone.
+
+## How to play
+
+- **Hold the phone in landscape.** Each half of the screen controls one machine gun.
+- **Touch and drag** with a thumb to move that gun's crosshair. The gun **fires as long as your thumb stays on the screen**.
+- The target under the crosshair takes damage. Incoming threats (bullets and bombs) are hit first.
+- Each gun has its own health bar. A destroyed gun is out of action. The game ends when both are destroyed.
+
+### Enemies and points
+
+| Target | Points |
+|---|---|
+| Fighter (flies towards you, shoots bullets) | 100 |
+| Bomber (crosses the sky, drops bombs) | 300 |
+| Bullet or bomb shot down | 20 |
+| Bonus crate opened | 50 |
+
+Bombs deal much more damage than bullets, so shoot them down first.
+
+## Bonuses
+
+### Timed bonuses (crates)
+Downed planes sometimes drop a **crate on a parachute**. Shoot it before it lands to activate its bonus for 10 seconds. The colour on the crate tells you which one it is:
+
+| Bonus | Colour | Effect |
+|---|---|---|
+| Rapid fire | orange | Double damage |
+| Wide sight | yellow | Larger hit area |
+| Shield | light blue | A dome stops bullets; bombs deal half damage |
+| Double points | green | All points are doubled |
+| Flak | purple | Automatic anti-aircraft bursts hit planes in the sky |
+
+Active bonuses are shown under the score with a bar showing the time left.
+
+### Permanent upgrades (promotions)
+At **1,000, 2,500 and 5,000 points**, and then every 3,000 points, the game pauses and offers three upgrades. Tap one to keep it until the end of the game:
+
+| Upgrade | Effect |
+|---|---|
+| Improved barrels | +15% damage per level |
+| Armour | +20 maximum health to both guns per level |
+| Mechanic | Guns slowly repair themselves |
+| Emergency repair | Brings a destroyed gun back into action at 50% health (once per game) |
+
+## Development
+
+- Everything lives in `Torretta.html`. Game balance values are in the `CFG` object near the top of the script.
+- `manifest.webmanifest` makes the game open full screen in landscape when launched from the home screen.
+- The version number (`const VERSION` in `Torretta.html`) is increased automatically on every commit by the `.githooks/pre-commit` hook. Enable it once per clone:
+
+  ```sh
+  git config core.hooksPath .githooks
+  ```
+
+  The hook only increases the last number. Change the first two by hand when needed.
