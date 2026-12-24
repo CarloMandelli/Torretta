@@ -1,0 +1,10 @@
+#!/bin/sh
+# Incrementa la versione patch (x.y.Z) di Torretta.html a ogni commit.
+f=Torretta.html
+[ -f "$f" ] || exit 0
+v=$(sed -n "s/^const VERSION = '\([0-9]*\.[0-9]*\.[0-9]*\)';.*/\1/p" "$f")
+[ -n "$v" ] || exit 0
+n=$(echo "$v" | awk -F. '{print $1 "." $2 "." $3 + 1}')
+sed -i.bak "s/^const VERSION = '$v';/const VERSION = '$n';/" "$f" && rm -f "$f.bak"
+git add "$f"
+echo "Versione: $v -> $n"

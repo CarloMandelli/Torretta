@@ -19,6 +19,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <body>
 <canvas id="c"></canvas>
 <script>
+// Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
+const VERSION = '1.0.0';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -582,6 +584,7 @@ function draw() {
     g.fillStyle = '#101c2bd9'; g.fillRect(0, 0, W, H);
     if (H > W) return text('Ruota il telefono', W / 2, H / 2, 24);
     text(state === 'over' ? 'Torretta distrutta' : 'Torretta', W / 2, H * .36, 34);
+    text(`v${VERSION}`, W / 2, H * .36 + 24, 13);
     text(state === 'over' ? `Punti: ${score}` : 'Un pollice per lato: trascina per mirare e sparare', W / 2, H * .53, 16);
     text(state === 'over' ? 'Tocca per rigiocare' : 'Tocca per iniziare', W / 2, H * .7, 18);
     if (iosHint) text('Schermo intero: Condividi → Aggiungi alla schermata Home', W / 2, H * .85, 13);
