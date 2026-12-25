@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.11';
+const VERSION = '1.0.12';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -336,11 +336,14 @@ function initAudio(ctx) {
   const comp = ctx.createDynamicsCompressor(); // evita distorsioni quando i suoni si sommano
   comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .15;
   master = ctx.createGain(); master.gain.value = VOL.master;
-  master.connect(comp); comp.connect(ctx.destination);
+  // limitatore finale: lineare fino a 0,7, poi arrotonda i picchi senza mai superare 1
+  const half = ctx.createGain(), limit = ctx.createWaveShaper(); half.gain.value = .5;
+  limit.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 2, a = Math.abs(x); return Math.sign(x) * (a < .7 ? a : .7 + .28 * Math.tanh((a - .7) / .28)); });
+  master.connect(comp); comp.connect(half); half.connect(limit); limit.connect(ctx.destination);
   gunLoop = gunBuffer(ctx);
   planeBooms = { // due varianti per tipo, così non suonano mai identiche
-    fighter: [0, 1].map(() => boomBuffer(ctx, { dur: 1.1, bright: 2600, decay: 5.5, sub: 62, debris: 9 })),
-    bomber: [0, 1].map(() => boomBuffer(ctx, { dur: 1.9, bright: 1700, decay: 3.1, sub: 44, debris: 16 })),
+    fighter: [0, 1].map(() => boomBuffer(ctx, { dur: 1.8, bright: 2100, decay: 4.2, sub: 62, debris: 9 })),
+    bomber: [0, 1].map(() => boomBuffer(ctx, { dur: 3.2, bright: 1500, decay: 1.9, sub: 44, debris: 16, second: .12 })),
   };
 }
 // Da chiamare durante un tocco: i browser attivano l'audio solo così
@@ -380,32 +383,54 @@ function gunBuffer(ctx) {
   for (let i = 0; i < n; i++) d[i] *= .95 / peak;
   return buf;
 }
-// Esplosione: rumore che si incupisce, colpo grave che scende di tono e crepitio di rottami
-function boomBuffer(ctx, { dur, bright, decay, sub, debris }) {
-  const sr = ctx.sampleRate, n = Math.round(sr * dur), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
-  let a = 0, b = 0, k = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / sr, w = Math.random() * 2 - 1;
-    if (i % 32 === 0) k = 1 - Math.exp(-2 * Math.PI * (220 + (bright - 220) * Math.exp(-t * decay * 1.3)) / sr);
-    a += (w - a) * k; b += (a - b) * k;
-    d[i] = (b * 3.2 * Math.exp(-t * decay) + Math.sin(2 * Math.PI * (sub * t + sub / 14 * (1 - Math.exp(-14 * t)))) * Math.exp(-t * decay * 1.4) * .55) * Math.min(1, t * 250);
-  }
+// Esplosione: attacco graduale, rumore che si incupisce con coda lunga, colpo grave che scende di tono,
+// crepitio di rottami ed eco lontana. second = ritardo di un eventuale secondo scoppio più debole
+function boomBuffer(ctx, { dur, bright, decay, sub, debris, second }) {
+  const sr = ctx.sampleRate, n = Math.round(sr * dur), dry = new Float32Array(n);
+  const burst = (from, gain) => {
+    let a = 0, b = 0, k = 0;
+    for (let i = 0; from + i < n; i++) {
+      const t = i / sr, w = Math.random() * 2 - 1, q = Math.min(1, t / .02), rise = q * q * (3 - 2 * q);
+      if (i % 32 === 0) k = 1 - Math.exp(-2 * Math.PI * (200 + (bright - 200) * Math.exp(-t * decay * 1.2)) / sr);
+      a += (w - a) * k; b += (a - b) * k;
+      const tail = .7 * Math.exp(-t * decay) + .3 * Math.exp(-t * decay * .38);
+      const thump = Math.sin(2 * Math.PI * (sub * t + sub / 12 * (1 - Math.exp(-12 * t)))) * Math.exp(-t * decay * 1.2) * .5;
+      dry[from + i] += (b * 3.4 * tail + thump) * rise * gain;
+    }
+  };
+  burst(0, 1);
+  if (second) burst(Math.round(sr * second), .6);
   for (let j = 0; j < debris; j++) {
-    const at = Math.round(sr * dur * rnd(.12, .7)), v = rnd(.1, .3) * (1 - at / n); let low = 0;
-    for (let i = 0; i < sr * .05 && at + i < n; i++) { low += (Math.random() * 2 - 1 - low) * .22; d[at + i] += low * v * Math.min(1, i / 40) * Math.exp(-i / sr * 90) * 2; }
+    const at = Math.round(sr * dur * rnd(.12, .6)), v = rnd(.08, .22) * (1 - at / n); let low = 0;
+    for (let i = 0; i < sr * .05 && at + i < n; i++) { low += (Math.random() * 2 - 1 - low) * .2; dry[at + i] += low * v * Math.min(1, i / 80) * Math.exp(-i / sr * 80) * 2; }
+  }
+  const total = Math.round(sr * (dur + .8)), buf = ctx.createBuffer(1, total, sr), d = buf.getChannelData(0);
+  d.set(dry);
+  for (const [delay, gain, cut] of [[.23, .26, 900], [.41, .19, 700], [.66, .13, 520], [.8, .08, 400]]) { // rimbombo tra le montagne
+    const at = Math.round(sr * delay), k = 1 - Math.exp(-2 * Math.PI * cut / sr); let low = 0;
+    for (let i = 0; i < n && at + i < total; i++) { low += (dry[i] - low) * k; d[at + i] += low * gain * 1.4; }
   }
   let peak = 0;
-  for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * 1.2) * Math.min(1, (n - i) / (sr * .15)); peak = Math.max(peak, Math.abs(d[i])); }
-  for (let i = 0; i < n; i++) d[i] *= .95 / peak;
+  for (let i = 0; i < total; i++) { d[i] = Math.tanh(d[i] * 1.1) * Math.min(1, (total - i) / (sr * .4)); peak = Math.max(peak, Math.abs(d[i])); }
+  for (let i = 0; i < total; i++) d[i] *= .95 / peak;
   return buf;
 }
 const canPlay = flag => SOUND_FLAGS[flag] && soundOn && actx && actx.state === 'running';
 function playBuffer(buf, vol, pan) {
   const src = actx.createBufferSource(), out = output(Math.max(-1, Math.min(1, pan)));
   src.buffer = buf; src.playbackRate.value = rnd(.93, 1.07); src.connect(out); out.gain.value = vol; src.start();
+  return { src, out };
 }
+let booms = [];
 function playPlaneBoom(p) { // dal lato in cui si trova l'aereo, più piano se è lontano
-  if (canPlay('planes')) playBuffer(planeBooms[p.bomber ? 'bomber' : 'fighter'][Math.random() * 2 | 0], VOL.plane * (1.05 - .45 * p.z), (p.x - .5) * 1.4);
+  if (!canPlay('planes')) return;
+  const v = playBuffer(planeBooms[p.bomber ? 'bomber' : 'fighter'][Math.random() * 2 | 0], VOL.plane * (1.05 - .45 * p.z), (p.x - .5) * 1.4);
+  v.src.onended = () => { booms = booms.filter(b => b !== v); };
+  booms.push(v);
+  if (booms.length > 3) { // tante esplosioni insieme: sfuma la più vecchia, così le code non diventano un brontolio
+    const old = booms.shift(), t = actx.currentTime;
+    old.out.gain.setTargetAtTime(0, t, .12); old.src.stop(t + .7);
+  }
 }
 function startGun(i) {
   const t = actx.currentTime, src = actx.createBufferSource(), out = output(i ? .65 : -.65);
