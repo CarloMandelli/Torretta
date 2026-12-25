@@ -68,7 +68,7 @@ Defeating the boss takes you to the next level: working guns recover 30% of thei
 
 ### Best scores
 
-Every finished game is saved in the browser with its date and time. The game over screen shows the three best scores, with the game you just played highlighted. If it didn't make the top three, it appears as a fourth row.
+Every finished game is saved in the browser with the level reached, date and time. The game over screen shows the three best scores, with the game you just played highlighted. If it didn't make the top three, it appears as a fourth row.
 
 Scores stay on the device: they are not shared between phones or browsers, and clearing the browser data deletes them.
 

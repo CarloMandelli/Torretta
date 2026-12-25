@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.7';
+const VERSION = '1.0.8';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -305,13 +305,14 @@ function loadScores() {
 // Salva la partita e prepara la classifica: le prime tre, più l'ultima partita come quarta se ne è fuori
 function saveScore() {
   loadScores();
-  const cur = { score, date: new Date().toISOString() };
+  const cur = { score, level, date: new Date().toISOString() };
   scores.push(cur);
   try { localStorage.setItem(SCORES_KEY, JSON.stringify(scores)); } catch { /* si gioca anche senza salvataggio */ }
   const top = [...scores].sort((a, b) => b.score - a.score).slice(0, 3); // a parità resta davanti il più vecchio
   if (!top.includes(cur)) top.push(cur);
   ranking = top.map(s => ({
     score: s.score, current: s === cur,
+    level: Number.isInteger(s.level) ? `Liv. ${s.level}` : '–', // le partite salvate prima dei livelli non ce l'hanno
     when: new Date(s.date).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
   }));
 }
@@ -1225,7 +1226,7 @@ function drawOver() {
   text('Torretta distrutta', W / 2, H * .17, 30);
   text(`v${VERSION}`, W / 2, H * .17 + 20, 12);
   text('Migliori punteggi', W / 2, H * .35, 15, 'center', '#ffd166');
-  const rw = Math.min(W * .7, 380), rh = H * .095, x = (W - rw) / 2;
+  const rw = Math.min(W * .78, 440), rh = H * .095, x = (W - rw) / 2;
   ranking.forEach((s, i) => {
     const y = H * .39 + i * rh, ty = y + rh / 2 + 5, color = s.current ? '#ffd166' : '#d9cfb8';
     if (s.current) { // partita appena finita
@@ -1233,7 +1234,8 @@ function drawOver() {
       g.strokeStyle = '#ffd166'; g.lineWidth = 1.5; g.stroke();
     }
     text(`${i + 1}.`, x + 14, ty, 15, 'left', color);
-    text(s.score, x + rw * .42, ty, 17, 'right', color);
+    text(s.score, x + rw * .33, ty, 17, 'right', color);
+    text(s.level, x + rw * .47, ty, 14, 'center', color, 600);
     text(s.when, x + rw - 14, ty, 13, 'right', color, 600);
   });
   text('Tocca per rigiocare', W / 2, H * .87, 18);
