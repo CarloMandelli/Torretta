@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.9';
+const VERSION = '1.0.10';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -354,20 +354,20 @@ function output(pan) {
 // Un secondo di raffica ripetibile: 12 colpi leggermente diversi tra loro
 function gunBuffer(ctx) {
   const sr = ctx.sampleRate, n = sr, buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0), shots = 12;
-  const lp = 1 - Math.exp(-2 * Math.PI * 1100 / sr);
+  const lp = 1 - Math.exp(-2 * Math.PI * 800 / sr), lpMid = 1 - Math.exp(-2 * Math.PI * 3200 / sr); // tagliano gli acuti aspri
   for (let k = 0; k < shots; k++) {
-    const at = Math.round(k * n / shots), v = rnd(.88, 1), f = rnd(.94, 1.06); let low = 0, prev = 0;
+    const at = Math.round(k * n / shots), v = rnd(.88, 1), f = rnd(.94, 1.06); let low = 0, mid = 0, prev = 0;
     for (let i = 0; i < sr * .2; i++) {
-      const t = i / sr, w = Math.random() * 2 - 1; low += (w - low) * lp;
-      const hiss = w - prev; prev = w;
-      const crack = w * Math.exp(-t * 110) * .8, body = low * Math.exp(-t * 34) * 2.4;
+      const t = i / sr, w = Math.random() * 2 - 1; low += (w - low) * lp; mid += (w - mid) * lpMid;
+      const hiss = mid - prev; prev = mid;
+      const crack = mid * Math.exp(-t * 75) * .55, body = low * Math.exp(-t * 27) * 2.3;
       const thump = Math.sin(2 * Math.PI * f * (75 * t + 3.2 * (1 - Math.exp(-45 * t)))) * Math.exp(-t * 26) * .5;
-      const bolt = t > .038 ? hiss * Math.exp(-(t - .038) * 260) * .22 : 0; // scatto dell'otturatore
-      d[(at + i) % n] += (crack + body + thump + bolt) * v * Math.min(1, t * 4000);
+      const bolt = t > .038 ? hiss * Math.exp(-(t - .038) * 200) * .25 : 0; // scatto dell'otturatore
+      d[(at + i) % n] += (crack + body + thump + bolt) * v * Math.min(1, t * 450); // attacco arrotondato
     }
   }
   let peak = 0;
-  for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * .9); peak = Math.max(peak, Math.abs(d[i])); }
+  for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * .65); peak = Math.max(peak, Math.abs(d[i])); }
   for (let i = 0; i < n; i++) d[i] *= .95 / peak;
   return buf;
 }
