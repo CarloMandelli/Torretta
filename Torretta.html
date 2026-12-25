@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.10';
+const VERSION = '1.0.11';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -320,9 +320,14 @@ const alive = () => guns.filter(p => p.life > 0);
 
 // ---------- Audio ----------
 // Tutti i suoni sono generati dal codice. Volumi da regolare a orecchio:
-const VOL = { master: .8, gun: .45 };
+const VOL = { master: .8, gun: .45, plane: .8 };
+// Feature flag: true = il suono si sente, false = silenziato. Servono a valutare un suono alla volta
+const SOUND_FLAGS = {
+  guns: false,  // mitragliatrici (approvato)
+  planes: true, // esplosione degli aerei
+};
 const SOUND_KEY = 'torretta.audio';
-let soundOn = true, actx = null, master = null, gunLoop = null;
+let soundOn = true, actx = null, master = null, gunLoop = null, planeBooms = null;
 try { soundOn = localStorage.getItem(SOUND_KEY) !== 'no'; } catch { /* resta attivo */ }
 const gunVoice = [null, null];
 
@@ -333,6 +338,10 @@ function initAudio(ctx) {
   master = ctx.createGain(); master.gain.value = VOL.master;
   master.connect(comp); comp.connect(ctx.destination);
   gunLoop = gunBuffer(ctx);
+  planeBooms = { // due varianti per tipo, così non suonano mai identiche
+    fighter: [0, 1].map(() => boomBuffer(ctx, { dur: 1.1, bright: 2600, decay: 5.5, sub: 62, debris: 9 })),
+    bomber: [0, 1].map(() => boomBuffer(ctx, { dur: 1.9, bright: 1700, decay: 3.1, sub: 44, debris: 16 })),
+  };
 }
 // Da chiamare durante un tocco: i browser attivano l'audio solo così
 function unlockAudio() {
@@ -342,7 +351,7 @@ function unlockAudio() {
     if (!AC) return Promise.resolve();
     initAudio(new AC());
   }
-  return actx.state === 'running' ? Promise.resolve() : actx.resume().catch(() => {});
+  return actx.resume().catch(() => {}); // anche se risulta attivo: potrebbe esserci una sospensione in corso
 }
 // Uscita verso il volume generale, spostata a sinistra (-1) o a destra (1)
 function output(pan) {
@@ -371,6 +380,33 @@ function gunBuffer(ctx) {
   for (let i = 0; i < n; i++) d[i] *= .95 / peak;
   return buf;
 }
+// Esplosione: rumore che si incupisce, colpo grave che scende di tono e crepitio di rottami
+function boomBuffer(ctx, { dur, bright, decay, sub, debris }) {
+  const sr = ctx.sampleRate, n = Math.round(sr * dur), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  let a = 0, b = 0, k = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, w = Math.random() * 2 - 1;
+    if (i % 32 === 0) k = 1 - Math.exp(-2 * Math.PI * (220 + (bright - 220) * Math.exp(-t * decay * 1.3)) / sr);
+    a += (w - a) * k; b += (a - b) * k;
+    d[i] = (b * 3.2 * Math.exp(-t * decay) + Math.sin(2 * Math.PI * (sub * t + sub / 14 * (1 - Math.exp(-14 * t)))) * Math.exp(-t * decay * 1.4) * .55) * Math.min(1, t * 250);
+  }
+  for (let j = 0; j < debris; j++) {
+    const at = Math.round(sr * dur * rnd(.12, .7)), v = rnd(.1, .3) * (1 - at / n); let low = 0;
+    for (let i = 0; i < sr * .05 && at + i < n; i++) { low += (Math.random() * 2 - 1 - low) * .22; d[at + i] += low * v * Math.min(1, i / 40) * Math.exp(-i / sr * 90) * 2; }
+  }
+  let peak = 0;
+  for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * 1.2) * Math.min(1, (n - i) / (sr * .15)); peak = Math.max(peak, Math.abs(d[i])); }
+  for (let i = 0; i < n; i++) d[i] *= .95 / peak;
+  return buf;
+}
+const canPlay = flag => SOUND_FLAGS[flag] && soundOn && actx && actx.state === 'running';
+function playBuffer(buf, vol, pan) {
+  const src = actx.createBufferSource(), out = output(Math.max(-1, Math.min(1, pan)));
+  src.buffer = buf; src.playbackRate.value = rnd(.93, 1.07); src.connect(out); out.gain.value = vol; src.start();
+}
+function playPlaneBoom(p) { // dal lato in cui si trova l'aereo, più piano se è lontano
+  if (canPlay('planes')) playBuffer(planeBooms[p.bomber ? 'bomber' : 'fighter'][Math.random() * 2 | 0], VOL.plane * (1.05 - .45 * p.z), (p.x - .5) * 1.4);
+}
 function startGun(i) {
   const t = actx.currentTime, src = actx.createBufferSource(), out = output(i ? .65 : -.65);
   src.buffer = gunLoop; src.loop = true; src.connect(out);
@@ -386,7 +422,7 @@ function stopGun(i) {
 function updateAudio() {
   if (!actx) return;
   guns.forEach((p, i) => {
-    const firing = soundOn && actx.state === 'running' && state === 'play' && H <= W && !!p.touch && p.life > 0;
+    const firing = canPlay('guns') && state === 'play' && H <= W && !!p.touch && p.life > 0;
     if (firing && !gunVoice[i]) startGun(i);
     else if (!firing && gunVoice[i]) stopGun(i);
     if (gunVoice[i]) gunVoice[i].src.playbackRate.value = (i ? .95 : 1) * (on('rapid') ? 1.25 : 1);
@@ -396,8 +432,8 @@ function toggleSound() {
   soundOn = !soundOn;
   try { localStorage.setItem(SOUND_KEY, soundOn ? 'si' : 'no'); } catch { /* vale solo per questa sessione */ }
   if (!soundOn) { if (actx) actx.suspend().catch(() => {}); return; }
-  unlockAudio().then(() => { // due colpi di prova per far sentire che è attivo
-    if (!actx || !soundOn) return;
+  unlockAudio().then(() => { // un suono di prova per far sentire che è attivo
+    if (!canPlay('guns')) { playPlaneBoom({ x: .5, z: .5 }); return; }
     const src = actx.createBufferSource(), out = output(0); src.buffer = gunLoop; src.connect(out); out.gain.value = VOL.gun;
     src.start(actx.currentTime, 0, .165);
   });
@@ -757,7 +793,7 @@ function inDome(s) {
 function killPlane(p) {
   const r = radius(p);
   p.hp = 0; addScore(p.bomber ? 300 : 100);
-  boom(p.x, p.y, r * 1.1, { debris: p.bomber ? 8 : 5 });
+  boom(p.x, p.y, r * 1.1, { debris: p.bomber ? 8 : 5 }); playPlaneBoom(p);
   wrecks.push({ bomber: p.bomber, x: p.x, y: p.y, z: p.z, vx: p.vx * .7, vy: -.02, rot: 0, spin: rnd(-1.6, 1.6) * (p.bomber ? .35 : 1), burn: 1 });
   shake = Math.max(shake, 3);
   if (Math.random() < (p.bomber ? CFG.crateBomber : CFG.crateFighter)) dropCrate(p.x, p.y);

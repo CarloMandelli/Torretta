@@ -103,6 +103,7 @@ At **1,000, 2,500 and 5,000 points**, and then every 3,000 points, the game paus
 
 ## Development
 
+- Sounds can be switched on and off one by one with the `SOUND_FLAGS` object, to evaluate them separately. Volumes are in `VOL`.
 - Everything lives in `Torretta.html`. Game balance values are in the `CFG` object near the top of the script.
 - `manifest.webmanifest` makes the game open full screen in landscape when launched from the home screen.
 - The version number (`const VERSION` in `Torretta.html`) is increased automatically on every commit by the `.githooks/pre-commit` hook. Enable it once per clone:
