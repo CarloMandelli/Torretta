@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -233,9 +233,9 @@ function addScore(v) { score += on('double') ? v * 2 : v; }
 
 // Carte della promozione: posizione e dimensione
 function cardRects() {
-  const n = choices.length, cw = Math.min(W * .27, 230), gap = W * .025, ch = H * .42;
+  const n = choices.length, cw = Math.min(W * .28, 230), gap = W * .02, ch = H * .58;
   const x0 = (W - n * cw - (n - 1) * gap) / 2;
-  return choices.map((k, i) => ({ k, x: x0 + i * (cw + gap), y: H * .34, w: cw, h: ch }));
+  return choices.map((k, i) => ({ k, x: x0 + i * (cw + gap), y: H * .27, w: cw, h: ch }));
 }
 function openPick() {
   const pool = Object.keys(PERMS).filter(k => !(PERMS[k].once && perms[k]));
@@ -753,20 +753,97 @@ function drawBonusHud() {
   }
   g.globalAlpha = 1;
 }
+// Icone dei potenziamenti permanenti, disegnate in un riquadro di circa 64×64 centrato sull'origine
+const STEEL = ['#eef3f7', '#9fb0bf', '#566878'];
+function gearPath(r, teeth, hole) {
+  g.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a = i / teeth * Math.PI * 2, st = Math.PI * 2 / teeth;
+    for (const [o, k] of [[-.3, .78], [-.18, 1], [.18, 1], [.3, .78]]) g.lineTo(Math.cos(a + o * st) * r * k, Math.sin(a + o * st) * r * k);
+  }
+  g.closePath(); g.moveTo(hole, 0); g.arc(0, 0, hole, 0, Math.PI * 2, true);
+}
+const PERM_ICONS = {
+  barrels() { // due canne con la fiammata alla volata
+    g.rotate(-Math.PI / 5);
+    for (const y of [-9, 9]) {
+      g.fillStyle = grad(17, y, 35, y, '#fff6c8', '#ffb52e', '#ff6a1f');
+      g.beginPath(); g.moveTo(17, y - 4);
+      for (const [a, b] of [[24, -8], [25, -3], [35, 0], [25, 3], [24, 8], [17, 4]]) g.lineTo(a, y + b);
+      g.closePath(); g.fill();
+      g.fillStyle = grad(0, y - 5, 0, y + 5, ...STEEL);
+      roundRect(-20, y - 4, 34, 8, 2); g.fill(); g.stroke();
+      roundRect(10, y - 5.5, 8, 11, 2); g.fill(); g.stroke();
+      g.fillStyle = '#1b2836';
+      for (const x of [-9, -2, 5]) { g.beginPath(); g.arc(x, y, 1.7, 0, 7); g.fill(); }
+    }
+    g.fillStyle = grad(0, -16, 0, 16, '#8d9a63', '#4c5733');
+    roundRect(-31, -16, 15, 32, 3); g.fill(); g.stroke();
+  },
+  armor() { // scudo d'acciaio con rivetti
+    const shield = k => {
+      g.beginPath(); g.moveTo(0, -30 * k); g.quadraticCurveTo(13 * k, -22 * k, 25 * k, -22 * k);
+      g.bezierCurveTo(26 * k, 6 * k, 16 * k, 22 * k, 0, 31 * k);
+      g.bezierCurveTo(-16 * k, 22 * k, -26 * k, 6 * k, -25 * k, -22 * k);
+      g.quadraticCurveTo(-13 * k, -22 * k, 0, -30 * k); g.closePath();
+    };
+    shield(1); g.fillStyle = grad(-25, -28, 25, 28, ...STEEL); g.fill(); g.stroke();
+    g.save(); shield(.74); g.clip();
+    g.fillStyle = '#5b9bd0'; g.fillRect(-30, -32, 30, 64);
+    g.fillStyle = '#34709f'; g.fillRect(0, -32, 30, 64); g.restore();
+    shield(.74); g.stroke();
+    g.fillStyle = '#eef3f7';
+    for (const [x, y] of [[-20.5, -17], [20.5, -17], [-19, 3], [19, 3], [0, 26]]) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
+    g.beginPath(); g.moveTo(-4, -13); g.lineTo(4, -13); g.lineTo(4, -4); g.lineTo(13, -4); g.lineTo(13, 4); g.lineTo(4, 4);
+    g.lineTo(4, 13); g.lineTo(-4, 13); g.lineTo(-4, 4); g.lineTo(-13, 4); g.lineTo(-13, -4); g.lineTo(-4, -4); g.closePath(); g.fill();
+  },
+  mechanic() { // ingranaggio e chiave inglese
+    g.save(); g.translate(-5, -5); gearPath(25, 9, 9);
+    g.fillStyle = grad(-22, -22, 22, 22, '#ffd98a', '#d8a53c', '#8a6420'); g.fill(); g.stroke(); g.restore();
+    g.translate(5, 5); g.rotate(Math.PI / 4);
+    g.beginPath(); g.moveTo(-24, -4); g.lineTo(9, -4); // manico e testa aperta
+    g.bezierCurveTo(11, -11, 18, -13, 25, -10); g.lineTo(18, -4); g.lineTo(18, 4); g.lineTo(25, 10);
+    g.bezierCurveTo(18, 13, 11, 11, 9, 4); g.lineTo(-24, 4); g.arc(-24, 0, 4, Math.PI / 2, Math.PI * 1.5); g.closePath();
+    g.fillStyle = grad(0, -11, 0, 11, ...STEEL); g.fill(); g.stroke();
+  },
+  emergency() { // cassetta degli attrezzi rossa con fulmine
+    g.save(); g.strokeStyle = '#17222f'; g.lineWidth = 8; roundRect(-11, -25, 22, 16, 5); g.stroke();
+    g.strokeStyle = '#b9c6d1'; g.lineWidth = 4.5; g.stroke(); g.restore();
+    g.fillStyle = grad(0, -15, 0, 25, '#ff7a5c', '#d63b2a', '#8f1f18');
+    roundRect(-30, -15, 60, 40, 5); g.fill(); g.stroke();
+    g.fillStyle = '#0003'; g.fillRect(-29, -4, 58, 3);
+    g.fillStyle = grad(0, -6, 0, 4, ...STEEL);
+    for (const x of [-23, 16]) { roundRect(x, -7, 7, 9, 1.5); g.fill(); g.stroke(); }
+    g.fillStyle = '#ffe27a'; g.beginPath();
+    for (const [x, y] of [[4, -12], [-9, 8], [-1, 8], [-4, 22], [9, 2], [1, 2]]) g.lineTo(x, y);
+    g.closePath(); g.fill(); g.stroke();
+  },
+};
+function drawPermIcon(k, x, y, size) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = rgrad(0, 0, size * .6, '#ffd16638', '#ffd16600'); // alone caldo dietro l'icona
+  g.fillRect(-size * .6, -size * .6, size * 1.2, size * 1.2);
+  g.scale(size / 64, size / 64);
+  g.strokeStyle = '#17222f'; g.lineWidth = 1.8; g.lineJoin = 'round';
+  PERM_ICONS[k](); g.restore();
+}
 function drawPick() {
   g.fillStyle = '#101c2be6'; g.fillRect(0, 0, W, H);
-  text('Promozione!', W / 2, H * .17, 30, 'center', '#ffd166');
-  text('Scegli un potenziamento permanente', W / 2, H * .26, 15);
+  text('Promozione!', W / 2, H * .14, 30, 'center', '#ffd166');
+  text('Scegli un potenziamento permanente', W / 2, H * .22, 15);
   const ready = performance.now() - pickAt > 700;
   for (const c of cardRects()) {
     const P = PERMS[c.k];
     roundRect(c.x, c.y, c.w, c.h, 12); g.fillStyle = '#1e3048'; g.fill();
     g.strokeStyle = ready ? '#d8a53c' : '#6b5a33'; g.lineWidth = 2; g.stroke();
-    const y = wrapText(P.name, c.x + c.w / 2, c.y + c.h * .22, c.w * .86, 16, '#fff4d6', 700);
-    wrapText(P.desc, c.x + c.w / 2, y + 26, c.w * .84, 13, '#d9cfb8');
-    text(P.once ? 'Una volta sola' : `Livello ${perms[c.k]} → ${perms[c.k] + 1}`, c.x + c.w / 2, c.y + c.h - 16, 12, 'center', '#9ccc65', 600);
+    const f = Math.min(1, c.h / 200, c.w / 180); // sugli schermi piccoli i testi si riducono per non sovrapporsi
+    const icon = Math.min(c.h * .31, c.w * .5), mid = c.x + c.w / 2;
+    drawPermIcon(c.k, mid, c.y + 9 * f + icon / 2, icon);
+    const y = wrapText(P.name, mid, c.y + icon + 29 * f, c.w * .9, 16 * f, '#fff4d6', 700);
+    wrapText(P.desc, mid, y + 23 * f, c.w * .88, 13 * f, '#d9cfb8');
+    text(P.once ? 'Una volta sola' : `Livello ${perms[c.k]} → ${perms[c.k] + 1}`, mid, c.y + c.h - 13 * f, 12 * f, 'center', '#9ccc65', 600);
   }
-  if (ready) text('Tocca una carta', W / 2, H * .88, 14);
+  if (ready) text('Tocca una carta', W / 2, H * .92, 14);
 }
 
 function drawHud(gun) {
