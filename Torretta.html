@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -116,23 +116,47 @@ const grainPat = g.createPattern(grainCv, 'repeat');
 const scratch = canvas(256, 256), sg = scratch.getContext('2d');
 
 // ---------- Scenario (rigenerato a ogni ridimensionamento) ----------
-let bg, vig, cloudImgs = [];
-const HAZE = '240,186,140';
+let bg, vig, cloudImgs = [], theme = 0, oldScene = null, sceneFade = 1;
+// Un'ora del giorno per livello, a rotazione: tramonto, notte, alba
+const THEMES = [
+  { sky: ['#0f1b31', '#2c4670', '#8d7f92', '#dc9f78', '#f7d29c'], sun: [.7, .66, .03], disc: '#fff8e4',
+    glow: ['255,238,200', '255,220,160', '255,170,110'], power: 1, streak: 170, haze: '240,186,140', ridge: '255,214,170',
+    hills: ['150,134,150', '108,102,118', '66,70,76', '34,40,36'], trees: '#1c221d', shade: '110,100,125', light: '255,230,210' },
+  { sky: ['#0a1430', '#15264c', '#2a4170', '#47608a', '#6d86a8'], sun: [.3, .2, .045], disc: '#f4f6ff', stars: 130,
+    glow: ['225,235,255', '190,210,255', '130,160,220'], power: .55, streak: 0, haze: '120,145,185', ridge: '190,210,245',
+    hills: ['74,92,128', '52,66,96', '34,44,66', '18,24,34'], trees: '#0d131b', shade: '40,52,84', light: '130,150,190' },
+  { sky: ['#33467c', '#6c80b8', '#c9a3bd', '#f5b7a5', '#ffe6bd'], sun: [.24, .63, .034], disc: '#fffbe8',
+    glow: ['255,246,215', '255,214,180', '255,170,160'], power: 1, streak: 200, haze: '250,205,190', ridge: '255,226,205',
+    hills: ['158,148,182', '118,116,146', '76,86,98', '40,52,48'], trees: '#212c26', shade: '140,125,165', light: '255,232,228' },
+];
+function setTheme(i, fade) {
+  if (i === theme) return;
+  oldScene = fade ? { bg, cloudImgs } : null; sceneFade = fade ? 0 : 1;
+  theme = i; buildScene();
+}
 function buildScene() {
+  const T = THEMES[theme];
   let b; [bg, b] = layer(W, H);
-  b.fillStyle = lin(b, 0, 0, 0, H * .82, [[0, '#0f1b31'], [.3, '#2c4670'], [.58, '#8d7f92'], [.78, '#dc9f78'], [1, '#f7d29c']]);
+  b.fillStyle = lin(b, 0, 0, 0, H * .82, [0, .3, .58, .78, 1].map((o, i) => [o, T.sky[i]]));
   b.fillRect(0, 0, W, H);
-  const sx = W * .7, sy = H * .66; // sole basso sull'orizzonte
-  b.fillStyle = rad(b, sx, sy, H, [[0, 'rgba(255,238,200,.95)'], [.05, 'rgba(255,220,160,.6)'], [.3, 'rgba(255,170,110,.18)'], [1, 'rgba(255,170,110,0)']]);
+  if (T.stars) {
+    seed = 77;
+    for (let i = 0; i < T.stars; i++) {
+      b.fillStyle = `rgba(235,240,255,${.25 + srnd() * .6})`;
+      b.beginPath(); b.arc(srnd() * W, srnd() * H * .55, .4 + srnd() * .9, 0, 7); b.fill();
+    }
+  }
+  const sx = W * T.sun[0], sy = H * T.sun[1]; // sole basso sull'orizzonte, oppure luna
+  b.fillStyle = rad(b, sx, sy, H, [[0, `rgba(${T.glow[0]},${.95 * T.power})`], [.05, `rgba(${T.glow[1]},${.6 * T.power})`], [.3, `rgba(${T.glow[2]},${.18 * T.power})`], [1, `rgba(${T.glow[2]},0)`]]);
   b.fillRect(0, 0, W, H);
-  b.fillStyle = '#fff8e4'; b.beginPath(); b.arc(sx, sy, H * .03, 0, 7); b.fill();
+  b.fillStyle = T.disc; b.beginPath(); b.arc(sx, sy, H * T.sun[2], 0, 7); b.fill();
   seed = 5;
-  for (let i = 0; i < 9; i++) { // velature sottili all'orizzonte
-    b.fillStyle = `rgba(255,${200 + srnd() * 40 | 0},170,${.06 + srnd() * .1})`;
+  if (T.streak) for (let i = 0; i < 9; i++) { // velature sottili all'orizzonte
+    b.fillStyle = `rgba(255,${200 + srnd() * 40 | 0},${T.streak},${.06 + srnd() * .1})`;
     b.beginPath(); b.ellipse(srnd() * W, H * (.5 + srnd() * .14), W * (.15 + srnd() * .25), H * (.004 + srnd() * .008), 0, 0, 7); b.fill();
   }
   // catene montuose: più lontane = più chiare e velate (prospettiva aerea)
-  [['150,134,150', .655, .08, 1.2], ['108,102,118', .705, .065, 1.7], ['66,70,76', .765, .05, 2.4], ['34,40,36', .835, .03, 3.5]]
+  [[T.hills[0], .655, .08, 1.2], [T.hills[1], .705, .065, 1.7], [T.hills[2], .765, .05, 2.4], [T.hills[3], .835, .03, 3.5]]
     .forEach(([col, base, amp, f], n) => {
       seed = 17 + n * 29;
       const ph = [srnd() * 9, srnd() * 9, srnd() * 9], pts = [];
@@ -144,16 +168,16 @@ function buildScene() {
       b.beginPath(); b.moveTo(0, H); pts.forEach(([x, y]) => b.lineTo(x, y)); b.lineTo(W, H); b.closePath();
       b.fillStyle = lin(b, 0, H * (base - amp), 0, H, [[0, `rgb(${col})`], [1, `rgb(${col.split(',').map(v => v * .5 | 0)})`]]);
       b.fill();
-      b.strokeStyle = `rgba(255,214,170,${.3 - n * .07})`; b.lineWidth = 1; // creste illuminate dal sole
+      b.strokeStyle = `rgba(${T.ridge},${.3 - n * .07})`; b.lineWidth = 1; // creste illuminate dal sole
       b.beginPath(); pts.forEach(([x, y], i) => i ? b.lineTo(x, y) : b.moveTo(x, y)); b.stroke();
       if (n === 3) { // bosco di conifere in primo piano
-        b.fillStyle = '#1c221d';
+        b.fillStyle = T.trees;
         for (let x = 0; x < W; x += 2 + srnd() * 5) {
           const y = pts[Math.round(x / W * 120)][1], h = (6 + srnd() * 14) * H / 380;
           b.beginPath(); b.moveTo(x - h * .22, y + 3); b.lineTo(x, y - h); b.lineTo(x + h * .22, y + 3); b.fill();
         }
       } else { // nebbia nelle valli
-        b.fillStyle = lin(b, 0, H * (base - amp * .2), 0, H * (base + .06), [[0, `rgba(${HAZE},0)`], [1, `rgba(${HAZE},.45)`]]);
+        b.fillStyle = lin(b, 0, H * (base - amp * .2), 0, H * (base + .06), [[0, `rgba(${T.haze},0)`], [1, `rgba(${T.haze},.45)`]]);
         b.fillRect(0, H * (base - amp * .2), W, H);
       }
     });
@@ -173,12 +197,12 @@ function buildScene() {
       puffs.push([cw * (.12 + t * .76) + (srnd() - .5) * cw * .05, ch * (.66 - e * .22 * srnd()), ch * (.1 + e * (.12 + srnd() * .14))]);
     }
     for (const [px, py, r] of puffs) {
-      x.fillStyle = rad(x, px, py, r, [[0, 'rgba(110,100,125,.45)'], [.5, 'rgba(110,100,125,.3)'], [1, 'rgba(110,100,125,0)']]);
+      x.fillStyle = rad(x, px, py, r, [[0, `rgba(${T.shade},.45)`], [.5, `rgba(${T.shade},.3)`], [1, `rgba(${T.shade},0)`]]);
       x.fillRect(px - r, py - r, 2 * r, 2 * r);
     }
     for (const [px, py, r] of puffs) {
       const lx = px + r * .1, ly = py - r * .3, lr = r * .85;
-      x.fillStyle = rad(x, lx, ly, lr, [[0, 'rgba(255,230,210,.45)'], [.5, 'rgba(250,208,184,.3)'], [1, 'rgba(250,205,180,0)']]);
+      x.fillStyle = rad(x, lx, ly, lr, [[0, `rgba(${T.light},.45)`], [.5, `rgba(${T.light},.3)`], [1, `rgba(${T.light},0)`]]);
       x.fillRect(lx - lr, ly - lr, 2 * lr, 2 * lr);
     }
     cloudImgs.push(c);
@@ -191,7 +215,7 @@ function resize() {
   W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR;
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  buildScene();
+  oldScene = null; sceneFade = 1; buildScene();
 }
 addEventListener('resize', resize); resize();
 
@@ -202,6 +226,11 @@ const CFG = {
   bonusTime: 10, crateFighter: .12, crateBomber: .35, crateHp: 1.2,
   widePad: 36, flakEvery: .7, flakDmg: 8,
   barrels: .15, armor: 20, mechanic: .5, emergency: .5,
+  // Livelli: durata delle ondate, tregua prima del boss, vita recuperata e aumento di difficoltà per livello
+  waveTime: 90, calm: 5, levelHeal: .3, planeHpUp: .2, bossHpUp: .4, bossFireUp: .15,
+  // Boss: durata di arrivo e caduta, vita delle parti, secondi tra un attacco e l'altro
+  bossArrive: 6, bossFall: 3.5, bossPoints: 2000, turretHp: 70, bayHp: 60, coreHp: 180,
+  turretEvery: 3.4, bayEvery: 5, bayFury: 3.2, coreEvery: 1,
 };
 // Bonus a tempo: arrivano nelle casse col paracadute
 const TIMED = {
@@ -219,12 +248,15 @@ const PERMS = {
   emergency: { name: "Riparazione d'emergenza", desc: 'Rimette in funzione una mitragliatrice distrutta', once: true },
 };
 let guns, planes, shots, wrecks, parts, crates, notes, score, time, spawn, state = 'start', overAt = 0;
+// Fasi del livello: waves (ondate) → clear (ultimi aerei) → calm (tregua) → boss → fall (caduta) → livello successivo
+let level, levelTime, phase, calm, boss;
 let timed, perms, nextGoal, choices, pickAt = 0, flakCool = 0;
 
 function reset() {
   guns = [0, 1].map(i => ({ side: i, x: i ? .68 : .32, y: .42, life: CFG.life, max: CFG.life, touch: null, flash: 0 }));
   planes = []; shots = []; wrecks = []; parts = []; crates = []; notes = []; score = 0; time = 0; spawn = 1;
   timed = {}; perms = { barrels: 0, armor: 0, mechanic: 0, emergency: 0 }; nextGoal = 1000; flakCool = 0;
+  level = 1; levelTime = 0; phase = 'waves'; calm = 0; boss = null; setTheme(0, false);
 }
 const on = k => timed[k] > 0;
 const goalAfter = v => v < 1000 ? 1000 : v < 2500 ? 2500 : v < 5000 ? 5000 : v + 3000;
@@ -363,25 +395,132 @@ function boom(nx, ny, r, { dust = false, debris = 0 } = {}) {
 }
 
 // ---------- Logica ----------
+const pressure = () => levelTime + (level - 1) * 40; // la difficoltà delle ondate cresce col tempo e col livello
 function addPlane() {
-  const bomber = Math.random() < Math.min(.4, .15 + time / 300), dir = Math.random() < .5 ? 1 : -1;
+  const bomber = Math.random() < Math.min(.4, .15 + pressure() / 300), dir = Math.random() < .5 ? 1 : -1;
   const p = bomber
     ? { bomber, x: dir > 0 ? -.08 : 1.08, y: rnd(.1, .25), vx: dir * rnd(.06, .09), z: rnd(.3, .6), hp: 22, cool: 2 }
     : { bomber, x: rnd(.1, .9), y: rnd(.1, .45), vx: dir * rnd(.03, .1), z: 1, hp: 7, cool: rnd(1.5, 3) };
+  p.hp *= 1 + (level - 1) * CFG.planeHpUp;
   p.hp0 = p.hp; planes.push(p);
 }
 function fire(p) {
   const t = alive();
   if (!t.length) return;
-  part({ kind: 'flash', x: p.x * W, y: p.y * H, r: radius(p) * .5, life: .1 });
-  shots.push({ bomb: p.bomber, sx: p.x, sy: p.y, x: p.x, y: p.y, t: 0, dur: p.bomber ? 4.5 : 2.6,
-    gun: t[Math.floor(Math.random() * t.length)], hp: p.bomber ? 3 : 1.2 });
+  shoot(p.x, p.y, p.bomber, t[Math.floor(Math.random() * t.length)], radius(p) * .5);
+}
+function shoot(x, y, bomb, gun, r) {
+  part({ kind: 'flash', x: x * W, y: y * H, r, life: .1 });
+  shots.push({ bomb, sx: x, sy: y, x, y, t: 0, dur: bomb ? 4.5 : 2.6, gun, hp: bomb ? 3 : 1.2 });
+}
+function dropCrate(x, y) {
+  const keys = Object.keys(TIMED);
+  crates.push({ crate: true, type: keys[Math.floor(Math.random() * keys.length)], x, y: Math.max(.08, y), hp: CFG.crateHp, t: 0 });
+}
+
+// ---------- Boss: dirigibile corazzato ----------
+// Posizione (px, py) e raggio (r) delle parti sono in frazioni della semilunghezza dello scafo
+const bossR = () => Math.min(W * .27, H * .55) * boss.scale;
+function spawnBoss() {
+  const k = 1 + (level - 1) * CFG.bossHpUp;
+  const mk = (kind, side, px, py, r, hp, cool) => ({ kind, side, px, py, r, hp: hp * k, hp0: hp * k, cool, burst: 0, hit: 0 });
+  boss = { t: 0, x: .5, y: .3, scale: .06, rot: 0, ready: false, next: 0, parts: [
+    mk('turret', 0, -.56, .31, .13, CFG.turretHp, 1.2), mk('turret', 1, .56, .31, .13, CFG.turretHp, 2.4),
+    mk('bay', 0, 0, .36, .13, CFG.bayHp, 3.5), mk('core', 0, 0, -.01, .16, CFG.coreHp, 1.2)] };
+}
+const coreOpen = () => !boss.parts.some(q => q.kind === 'turret' && q.hp > 0);
+const canHit = q => boss.ready && q.hp > 0 && (q.kind !== 'core' || coreOpen());
+const partPos = q => ({ x: boss.x + q.px * bossR() / W, y: boss.y + q.py * bossR() / H });
+// Parte vulnerabile più vicina al mirino, se ce n'è una a tiro
+function bossTarget(gun, pad) {
+  let best = null, bd = 0;
+  for (const q of boss.parts) {
+    if (!canHit(q)) continue;
+    const c = partPos(q), d = Math.hypot((c.x - gun.x) * W, (c.y - gun.y) * H) - q.r * bossR() - pad;
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+function onHull(gun) {
+  const R = bossR(), dx = (gun.x - boss.x) * W / R, dy = (gun.y - boss.y) * H / R;
+  return dx * dx + dy * dy / .1 < 1 || Math.abs(dx) < .7 && dy > 0 && dy < .46;
+}
+function damageBoss(q, dmg) {
+  if (!canHit(q)) return;
+  q.hp -= dmg; q.hit = .08;
+  if (q.hp > 0) return;
+  const c = partPos(q), R = bossR();
+  q.hp = 0; boom(c.x, c.y, R * .2, { debris: 8 }); shake = Math.max(shake, 7);
+  if (q.kind === 'core') { // sconfitto: spariscono anche i colpi ancora in volo
+    phase = 'fall'; boss.t = 0; boss.next = 0; boss.ready = false; shots = [];
+    addScore(CFG.bossPoints); note('Boss abbattuto!', '#ffd166', .5, .6);
+  } else if (q.kind === 'turret') {
+    dropCrate(c.x, c.y);
+    if (coreOpen()) { note('Nucleo scoperto!', '#ff8a5c', .5, .62); boom(boss.x, boss.y, R * .22, { debris: 10 }); }
+  }
+}
+function updateBoss(dt) {
+  const b = boss, u = H / 380; b.t += dt;
+  if (phase === 'fall') {
+    const k = b.t / CFG.bossFall;
+    b.y = b.y0 + (.8 - b.y0) * k * k; b.rot = .28 * k * k; b.scale = 1 - .35 * k;
+    if ((b.next -= dt) <= 0) { // esplosioni a catena
+      b.next = .16; const R = bossR();
+      boom(b.x + rnd(-.8, .8) * R / W, b.y + rnd(-.2, .3) * R / H, R * rnd(.1, .2), { debris: 2 });
+      shake = Math.max(shake, 5);
+    }
+    if (k >= 1) {
+      for (const d of [-.45, 0, .45]) boom(b.x + d * bossR() / W, b.y, bossR() * .4, { dust: true, debris: 8 });
+      shake = 16; if (navigator.vibrate) navigator.vibrate(200);
+      nextLevel();
+    }
+    return;
+  }
+  if (!b.ready) { // in arrivo dal fondo: non subisce e non infligge danni
+    const k = Math.min(1, b.t / CFG.bossArrive);
+    b.scale = .06 + .94 * k * k; b.y = .3 + .06 * k;
+    if (k >= 1) { b.ready = true; b.t = 0; b.scale = 1; }
+    return;
+  }
+  b.x = .5 + .15 * Math.sin(b.t * .38); b.y = b.y0 = .36 + .015 * Math.sin(b.t * .9);
+  const fury = coreOpen(), rate = 1 + (level - 1) * CFG.bossFireUp, R = bossR(), t = alive();
+  for (const q of b.parts) {
+    q.hit = Math.max(0, q.hit - dt);
+    const c = partPos(q);
+    if (q.hp <= 0) {
+      if (Math.random() < dt * 9) part({ kind: 'dark', x: c.x * W, y: c.y * H, r: R * .05, grow: R * .12, life: 1.8, vx: 10 * u, vy: -22 * u, a: .7 });
+      continue;
+    }
+    if (q.kind === 'core' && !fury || !t.length || (q.cool -= dt) > 0) continue;
+    const gun = q.kind === 'turret' && guns[q.side].life > 0 ? guns[q.side] : t[Math.floor(Math.random() * t.length)];
+    shoot(c.x, c.y + q.r * R * .6 / H, q.kind === 'bay', gun, R * .1);
+    if (q.kind === 'turret') { // raffiche di tre colpi
+      q.burst = (q.burst + 1) % 3; q.cool = q.burst ? .22 : CFG.turretEvery / rate;
+    } else q.cool = (q.kind === 'core' ? CFG.coreEvery : fury ? CFG.bayFury : CFG.bayEvery) / rate;
+  }
+}
+function nextLevel() {
+  boss = null; level++; levelTime = 0; phase = 'waves'; spawn = 2.5;
+  guns.forEach(p => { if (p.life > 0) p.life = Math.min(p.max, p.life + p.max * CFG.levelHeal); });
+  setTheme((level - 1) % THEMES.length, true);
+  note(`Livello ${level}`, '#ffd166', .5, .42);
+}
+function updateLevel(dt) {
+  levelTime += dt;
+  if (phase === 'waves') {
+    if (levelTime >= CFG.waveTime) phase = 'clear';
+    else if ((spawn -= dt) <= 0) { addPlane(); spawn = Math.max(Math.max(.75, 1.2 - level * .1), 3.5 - pressure() / 40); }
+  } else if (phase === 'clear') {
+    if (!planes.length) { phase = 'calm'; calm = CFG.calm; }
+  } else if (phase === 'calm') {
+    if ((calm -= dt) <= 0) { phase = 'boss'; spawnBoss(); }
+  } else updateBoss(dt);
 }
 
 function update(dt) {
   const u = H / 380;
   time += dt;
-  if ((spawn -= dt) <= 0) { addPlane(); spawn = Math.max(1.1, 3.5 - time / 40); }
+  updateLevel(dt);
   for (const p of planes) {
     p.x += p.vx * dt;
     if (!p.bomber) {
@@ -430,6 +569,11 @@ function update(dt) {
     part({ kind: 'dark', x: fx * W, y: fy * H, r: 14 * u, grow: 22 * u, life: 2.2, a: .9 });
     if ((p.hp -= CFG.flakDmg) <= 0) killPlane(p);
   }
+  if (on('flak') && phase === 'boss' && boss.ready && (flakCool -= dt) <= 0) {
+    flakCool = CFG.flakEvery;
+    const open = boss.parts.filter(canHit), q = open[Math.floor(Math.random() * open.length)], c = partPos(q);
+    boom(c.x, c.y, 16 * u); damageBoss(q, CFG.flakDmg);
+  }
   if (perms.mechanic) guns.forEach(p => { if (p.life > 0) p.life = Math.min(p.max, p.life + perms.mechanic * CFG.mechanic * dt); });
   const dps = CFG.dps * (1 + perms.barrels * CFG.barrels) * (on('rapid') ? 2 : 1);
   const pad = on('wide') ? CFG.widePad : CFG.hitPad;
@@ -448,16 +592,24 @@ function update(dt) {
     // Colpisce il bersaglio nel mirino: prima le minacce in arrivo
     const hit = [...shots, ...crates, ...planes].find(o => o.hp > 0 &&
       Math.hypot((o.x - gun.x) * W, (o.y - gun.y) * H) < radius(o) + pad);
-    if (!hit) continue;
-    const r = radius(hit);
+    const q = !hit && phase === 'boss' ? bossTarget(gun, pad) : null;
+    if (!hit && !q) {
+      if (phase === 'boss' && onHull(gun) && Math.random() < dt * 22) { // la corazza respinge i colpi
+        const a = rnd(3.4, 6), v = rnd(80, 200) * u;
+        part({ kind: 'spark', x: gun.x * W + rnd(-6, 6) * u, y: gun.y * H + rnd(-6, 6) * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 300 * u, life: .25, r: 1.2 });
+      }
+      continue;
+    }
+    const at = q ? partPos(q) : hit, r = q ? q.r * bossR() : radius(hit);
     if (Math.random() < dt * 30) { // scintille dei colpi a segno
-      const x = hit.x * W + rnd(-r, r) * .5, y = hit.y * H + rnd(-r, r) * .3;
+      const x = at.x * W + rnd(-r, r) * .5, y = at.y * H + rnd(-r, r) * .3;
       for (let i = 0; i < 3; i++) {
         const a = rnd(0, 7), s = rnd(60, 180) * u;
         part({ kind: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 250 * u, life: rnd(.15, .35), r: 1.2 });
       }
       part({ kind: 'flash', x, y, r: 9 * u, life: .07 });
     }
+    if (q) { damageBoss(q, dps * dt); continue; }
     if ((hit.hp -= dps * dt) <= 0) {
       if (hit.crate) openCrate(hit);
       else if (hit.bomber !== undefined) killPlane(hit);
@@ -476,7 +628,7 @@ function update(dt) {
   shots = shots.filter(s => s.hp > 0);
   crates = crates.filter(c => c.hp > 0);
   if (!alive().length) { state = 'over'; overAt = performance.now(); saveScore(); }
-  else if (score >= nextGoal) { nextGoal = goalAfter(nextGoal); openPick(); }
+  else if (!boss && score >= nextGoal) { nextGoal = goalAfter(nextGoal); openPick(); }
 }
 
 function dome(side) { return { x: W * (side ? .84 : .16), rx: H * .46, ry: H * .42 }; }
@@ -490,10 +642,7 @@ function killPlane(p) {
   boom(p.x, p.y, r * 1.1, { debris: p.bomber ? 8 : 5 });
   wrecks.push({ bomber: p.bomber, x: p.x, y: p.y, z: p.z, vx: p.vx * .7, vy: -.02, rot: 0, spin: rnd(-1.6, 1.6) * (p.bomber ? .35 : 1), burn: 1 });
   shake = Math.max(shake, 3);
-  if (Math.random() < (p.bomber ? CFG.crateBomber : CFG.crateFighter)) {
-    const keys = Object.keys(TIMED);
-    crates.push({ crate: true, type: keys[Math.floor(Math.random() * keys.length)], x: p.x, y: Math.max(.08, p.y), hp: CFG.crateHp, t: 0 });
-  }
+  if (Math.random() < (p.bomber ? CFG.crateBomber : CFG.crateFighter)) dropCrate(p.x, p.y);
 }
 function openCrate(c) {
   const b = TIMED[c.type], u = H / 380;
@@ -505,15 +654,19 @@ function openCrate(c) {
 }
 
 // ---------- Disegno ----------
-function drawSky() {
-  g.drawImage(bg, 0, 0, W, H);
-  g.globalAlpha = .85;
+function drawScene(sc, k) {
+  g.globalAlpha = k; g.drawImage(sc.bg, 0, 0, W, H);
+  g.globalAlpha = .85 * k;
   for (const c of CLOUDS) {
-    const img = cloudImgs[c.k], w = H * .7 * c.s, h = H * .25 * c.s;
+    const img = sc.cloudImgs[c.k], w = H * .7 * c.s, h = H * .25 * c.s;
     const x = ((c.x + clock * c.v) % 1.4 - .2) * W;
     g.drawImage(img, x - w / 2, c.y * H - h / 2, w, h);
   }
   g.globalAlpha = 1;
+}
+function drawSky() {
+  if (oldScene) drawScene(oldScene, 1); // dissolvenza tra un'ora del giorno e l'altra
+  drawScene({ bg, cloudImgs }, sceneFade);
 }
 
 function drawFighter(r) { // caccia visto di fronte, in avvicinamento
@@ -607,6 +760,113 @@ function drawPlane(p) {
   g.globalCompositeOperation = 'source-over';
   g = main;
   g.drawImage(scratch, 0, 0, S, S, p.x * W - S / 2 / DPR, p.y * H - S / 2 / DPR, S / DPR, S / DPR);
+}
+
+// Scafo del dirigibile: disegnato una volta sola per dimensione dello schermo
+let hullImg = null, hullKey = '';
+function bossHull(R) {
+  const key = [W, H, DPR].join();
+  if (key === hullKey) return hullImg;
+  hullKey = key;
+  const main = g; let c; [c, g] = layer(R * 2.4, R * 1.4); g.translate(R * 1.2, R * .7);
+  const env = () => { g.beginPath(); g.moveTo(-R, 0);
+    g.bezierCurveTo(-R * .92, -R * .24, -R * .5, -R * .31, 0, -R * .31); g.bezierCurveTo(R * .5, -R * .31, R * .92, -R * .24, R, 0);
+    g.bezierCurveTo(R * .92, R * .22, R * .5, R * .27, 0, R * .27); g.bezierCurveTo(-R * .5, R * .27, -R * .92, R * .22, -R, 0); };
+  const fin = grad(0, -R * .45, 0, R * .4, '#7c8290', '#3a3f4b', '#1c1f27');
+  poly(fin, [[-R * .62, -R * .2], [-R * .86, -R * .46], [-R * 1.08, -R * .46], [-R * .98, -R * .02]]); // impennaggi
+  poly(fin, [[-R * .66, R * .17], [-R * .88, R * .38], [-R * 1.06, R * .38], [-R * .98, R * .02]]);
+  for (const x of [-.56, 0, .56]) { g.fillStyle = '#23262e'; g.fillRect(R * (x - .06), R * .16, R * .12, R * .14); } // attacchi delle parti
+  g.fillStyle = grad(0, R * .22, 0, R * .34, '#5b606c', '#24272f'); roundRect(-R * .74, R * .235, R * 1.48, R * .06, R * .02); g.fill(); // passerella
+  env(); g.fillStyle = grad(0, -R * .31, 0, R * .27, '#c3c6cc', '#8b909c', '#4e535f', '#1f222a'); g.fill();
+  g.save(); g.clip();
+  for (const k of [-.19, -.08, .06, .17]) { // corsi longitudinali
+    g.strokeStyle = 'rgba(15,18,26,.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-R, 0); g.quadraticCurveTo(0, k * 2 * R, R, 0); g.stroke();
+  }
+  for (let i = -8; i <= 8; i++) { // centine e rivetti
+    const x = i * R * .115, b = i * R * .012;
+    g.strokeStyle = 'rgba(12,15,22,.38)'; g.lineWidth = Math.max(1, R * .007);
+    g.beginPath(); g.moveTo(x, -R * .32); g.quadraticCurveTo(x + b * 2, 0, x, R * .28); g.stroke();
+    for (let k = -4; k <= 4; k++) disc(x + b + R * .014, k * R * .06, Math.max(.6, R * .005), 'rgba(230,235,245,.35)');
+  }
+  g.fillStyle = '#a5322a'; g.fillRect(-R * .8, -R * .4, R * .07, R * .8); g.fillRect(R * .73, -R * .4, R * .07, R * .8); // fasce rosse
+  g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.ellipse(0, -R * .2, R * .75, R * .045, 0, 0, 7); g.fill();
+  g.restore();
+  poly('#2b2f38', [[R * .94, -R * .07], [R * 1.07, 0], [R * .94, R * .07]]); // sperone di prua
+  disc(0, -R * .01, R * .215, '#1b1e26'); disc(0, -R * .01, R * .195, '#6b717e'); // pozzo del nucleo
+  for (let i = 0; i < 12; i++) disc(Math.cos(i * .5236) * R * .205, -R * .01 + Math.sin(i * .5236) * R * .205, R * .009, '#c9ced8');
+  hullImg = c; g = main;
+  return c;
+}
+function bossArt(R) {
+  g.drawImage(bossHull(R / boss.scale), -R * 1.2, -R * .7, R * 2.4, R * 1.4);
+  for (const [x, y] of [[-.3, .3], [.3, .3]]) { // motori con elica
+    oval(x * R, y * R, R * .085, R * .04, grad(0, (y - .04) * R, 0, (y + .04) * R, '#9197a3', '#2a2d36'));
+    oval((x - .1) * R, y * R, R * .012, R * .09, 'rgba(225,228,226,.25)');
+    const k = Math.abs(Math.cos(clock * 41 + x)) * R * .09; g.fillStyle = 'rgba(20,22,26,.6)'; g.fillRect((x - .104) * R, y * R - k, R * .008, k * 2);
+  }
+  for (const q of boss.parts) {
+    const x = q.px * R, y = q.py * R, r = q.r * R, dead = q.hp <= 0;
+    g.save(); g.translate(x, y);
+    if (q.kind === 'turret') {
+      const a = q.side ? 1.15 : Math.PI - 1.15;
+      if (!dead) for (const d of [-.3, .3]) { // canne binate
+        g.save(); g.rotate(a); g.fillStyle = grad(0, (d - .14) * r, 0, (d + .14) * r, '#767c88', '#15171c'); g.fillRect(r * .5, (d - .13) * r, r * 1.05, r * .26); g.restore();
+      }
+      disc(0, 0, r, dead ? '#14120f' : rgrad(-r * .3, -r * .4, r * 1.5, '#b7565a', '#7d2a2a', '#2a0f10'));
+      if (dead) disc(r * .1, -r * .1, r * .5, '#2b2019');
+      else { g.strokeStyle = '#1d1012'; g.lineWidth = r * .1; g.beginPath(); g.arc(0, 0, r * .95, 0, 7); g.stroke(); disc(-r * .25, -r * .3, r * .2, '#ffd9a8'); }
+    } else if (q.kind === 'bay') {
+      g.fillStyle = dead ? '#14120f' : grad(0, -r * .7, 0, r * .7, '#8f8a5c', '#4d4a2e', '#1e1d12');
+      roundRect(-r * 1.25, -r * .65, r * 2.5, r * 1.3, r * .25); g.fill();
+      if (!dead) {
+        g.fillStyle = '#0d0d0b'; g.fillRect(-r * .9, r * .05, r * 1.8, r * .4);
+        for (const k of [-.55, 0, .55]) oval(k * r, r * .32, r * .17, r * .26, '#8d9482');
+        for (let k = -3; k < 3; k++) poly('#e0b23c', [[k * r * .36, -r * .5], [k * r * .36 + r * .18, -r * .5], [k * r * .36 + r * .3, -r * .15], [k * r * .36 + r * .12, -r * .15]]);
+      }
+    } else if (dead) disc(0, 0, r, '#120d0a');
+    else if (coreOpen()) { // nucleo scoperto, pulsante
+      const pulse = .5 + .5 * Math.sin(clock * 9);
+      disc(0, 0, r, rgrad(0, 0, r, '#fffbe0', '#ffb03a', '#c22a10'));
+      g.globalAlpha = .4 + .5 * pulse; g.drawImage(SPR.glow, -r * 2, -r * 2, r * 4, r * 4); g.globalAlpha = 1;
+      for (let i = 0; i < 3; i++) { g.save(); g.rotate(clock * 1.5 + i * 2.094); poly('#2a1410', [[r * .35, -r * .1], [r, -r * .2], [r, r * .2], [r * .35, r * .1]]); g.restore(); }
+    } else { // nucleo protetto dalle piastre
+      disc(0, 0, r, rgrad(-r * .3, -r * .4, r * 1.6, '#b9bec9', '#6d7380', '#2a2d36'));
+      for (let i = 0; i < 6; i++) { const a = i * 1.0472; line(0, 0, Math.cos(a) * r, Math.sin(a) * r, '#1b1e26', Math.max(1, r * .06)); }
+      disc(0, 0, r * .22, '#3a3f4b');
+    }
+    if (q.hit) { g.globalAlpha = .35; disc(0, 0, r, '#fff'); g.globalAlpha = 1; }
+    g.restore();
+  }
+}
+function drawBoss() {
+  const R = bossR(), fall = phase === 'fall' ? boss.t / CFG.bossFall : 0, haze = boss.ready || fall ? 0 : .75 * (1 - boss.t / CFG.bossArrive);
+  if (!haze && !fall) { g.save(); g.translate(boss.x * W, boss.y * H); bossArt(R); g.restore(); return; }
+  // In arrivo è velato di foschia, in caduta è annerito: si compone a parte come gli aerei
+  const S = Math.ceil(R * 2.6 * DPR), main = g;
+  if (scratch.width < S) scratch.width = scratch.height = S;
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, S, S);
+  g = sg; g.setTransform(DPR, 0, 0, DPR, S / 2, S / 2); g.rotate(boss.rot); bossArt(R);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = fall ? `rgba(25,18,12,${.6 * Math.min(1, fall * 2)})` : `rgba(165,158,180,${haze})`; g.fillRect(0, 0, S, S);
+  g.globalCompositeOperation = 'source-over'; g = main;
+  g.drawImage(scratch, 0, 0, S, S, boss.x * W - S / 2 / DPR, boss.y * H - S / 2 / DPR, S / DPR, S / DPR);
+}
+function bar(x, y, w, h, k, color) {
+  g.fillStyle = '#000a'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = color; g.fillRect(x, y, w * Math.max(0, k), h);
+}
+function drawBossHud() {
+  if (phase === 'calm') { // avviso lampeggiante durante la tregua
+    g.globalAlpha = .55 + .45 * Math.sin(clock * 7);
+    text('Attenzione!', W / 2, H * .42, 32, 'center', '#ff7a5c'); g.globalAlpha = 1;
+    text('Si avvicina qualcosa di grosso', W / 2, H * .42 + 24, 14);
+  }
+  if (phase !== 'boss' || !boss.ready) return;
+  const main = boss.parts.filter(q => q.kind !== 'bay'), sum = k => main.reduce((t, q) => t + q[k], 0); // la stiva è facoltativa
+  const w = W * .3; text('Dirigibile corazzato', W / 2, H * .93 - 6, 12);
+  bar((W - w) / 2, H * .93, w, 8, sum('hp') / sum('hp0'), '#e4572e');
+  for (const q of boss.parts) if (canHit(q)) {
+    const c = partPos(q), R = bossR(); bar(c.x * W - R * .12, c.y * H + q.r * R + 5, R * .24, 4, q.hp / q.hp0, '#ffd166');
+  }
 }
 
 function drawShot(s) {
@@ -884,6 +1144,7 @@ function draw() {
   if (shake > 0) g.translate(rnd(-shake, shake), rnd(-shake, shake));
   drawSky();
   [...wrecks, ...planes].sort((a, b) => b.z - a.z).forEach(drawPlane);
+  if (boss) drawBoss();
   crates.forEach(drawCrate);
   shots.forEach(drawShot);
   drawParts(false);
@@ -896,6 +1157,8 @@ function draw() {
   g.translate(-rnd(0, 128), -rnd(0, 128)); g.fillRect(0, 0, W + 128, H + 128); g.restore();
   guns.forEach(drawHud);
   text(score, W / 2, 30, 22);
+  text(`Livello ${level}`, W / 2, 11, 10, 'center', '#e8dcc0', 600);
+  drawBossHud();
   drawBonusHud();
   if (state === 'pick' && H <= W) return drawPick();
   if (state !== 'play' || H > W) {
@@ -913,6 +1176,7 @@ function draw() {
 function loop(now) {
   const dt = Math.min((now - last) / 1000, .05); last = now;
   clock += dt; shake = Math.max(0, shake - dt * 40);
+  if (sceneFade < 1 && (sceneFade = Math.min(1, sceneFade + dt / 2.5)) === 1) oldScene = null;
   if (state === 'play' && H <= W) update(dt);
   if (state !== 'pick') {
     updateParts(dt);

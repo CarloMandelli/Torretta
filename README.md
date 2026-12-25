@@ -52,8 +52,19 @@ Then open `http://<your-computer-ip>:8000/Torretta.html` on the phone.
 | Bomber (crosses the sky, drops bombs) | 300 |
 | Bullet or bomb shot down | 20 |
 | Bonus crate opened | 50 |
+| Boss defeated | 2,000 |
 
 Bombs deal much more damage than bullets, so shoot them down first.
+
+### Levels and the boss
+
+After about 90 seconds no more planes arrive. Once the sky is clear you get 5 seconds of calm, then an **armoured airship** approaches from the distance. Until it reaches the foreground it can't be damaged and doesn't attack.
+
+- **Two turrets** fire bursts, each at the gun on its side. Destroying one drops a bonus crate.
+- **The bomb bay** in the middle drops bombs. Destroying it is optional, but makes the final phase safer.
+- **The core** is armoured until both turrets are gone. Then it opens up and attacks: destroy it to win.
+
+Defeating the boss takes you to the next level: working guns recover 30% of their health, the time of day changes, and planes and boss get tougher. Score and upgrades carry over. Upgrades earned during the boss fight are offered after it.
 
 ### Best scores
 
