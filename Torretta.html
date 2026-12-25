@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.13';
+const VERSION = '1.0.14';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -323,9 +323,9 @@ const alive = () => guns.filter(p => p.life > 0);
 const VOL = { master: .8, gun: .45, plane: .8, hit: .34 };
 // Feature flag: true = il suono si sente, false = silenziato. Servono a valutare un suono alla volta
 const SOUND_FLAGS = {
-  guns: false,   // mitragliatrici (approvato)
-  planes: false, // esplosione degli aerei (approvato)
-  hits: true,    // colpi a segno sui nemici
+  guns: true,   // mitragliatrici (approvato)
+  planes: true, // esplosione degli aerei (approvato)
+  hits: true,   // colpi a segno sui nemici (in prova insieme agli altri)
 };
 const SOUND_KEY = 'torretta.audio';
 let soundOn = true, actx = null, master = null, gunLoop = null, planeBooms = null, hitTinks = null;
