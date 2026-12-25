@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.8';
+const VERSION = '1.0.9';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -318,9 +318,117 @@ function saveScore() {
 }
 const alive = () => guns.filter(p => p.life > 0);
 
+// ---------- Audio ----------
+// Tutti i suoni sono generati dal codice. Volumi da regolare a orecchio:
+const VOL = { master: .8, gun: .45 };
+const SOUND_KEY = 'torretta.audio';
+let soundOn = true, actx = null, master = null, gunLoop = null;
+try { soundOn = localStorage.getItem(SOUND_KEY) !== 'no'; } catch { /* resta attivo */ }
+const gunVoice = [null, null];
+
+function initAudio(ctx) {
+  actx = ctx;
+  const comp = ctx.createDynamicsCompressor(); // evita distorsioni quando i suoni si sommano
+  comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .15;
+  master = ctx.createGain(); master.gain.value = VOL.master;
+  master.connect(comp); comp.connect(ctx.destination);
+  gunLoop = gunBuffer(ctx);
+}
+// Da chiamare durante un tocco: i browser attivano l'audio solo così
+function unlockAudio() {
+  if (!soundOn) return Promise.resolve();
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return Promise.resolve();
+    initAudio(new AC());
+  }
+  return actx.state === 'running' ? Promise.resolve() : actx.resume().catch(() => {});
+}
+// Uscita verso il volume generale, spostata a sinistra (-1) o a destra (1)
+function output(pan) {
+  const out = actx.createGain();
+  if (actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = pan; out.connect(p); p.connect(master); }
+  else out.connect(master);
+  return out;
+}
+// Un secondo di raffica ripetibile: 12 colpi leggermente diversi tra loro
+function gunBuffer(ctx) {
+  const sr = ctx.sampleRate, n = sr, buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0), shots = 12;
+  const lp = 1 - Math.exp(-2 * Math.PI * 1100 / sr);
+  for (let k = 0; k < shots; k++) {
+    const at = Math.round(k * n / shots), v = rnd(.88, 1), f = rnd(.94, 1.06); let low = 0, prev = 0;
+    for (let i = 0; i < sr * .2; i++) {
+      const t = i / sr, w = Math.random() * 2 - 1; low += (w - low) * lp;
+      const hiss = w - prev; prev = w;
+      const crack = w * Math.exp(-t * 110) * .8, body = low * Math.exp(-t * 34) * 2.4;
+      const thump = Math.sin(2 * Math.PI * f * (75 * t + 3.2 * (1 - Math.exp(-45 * t)))) * Math.exp(-t * 26) * .5;
+      const bolt = t > .038 ? hiss * Math.exp(-(t - .038) * 260) * .22 : 0; // scatto dell'otturatore
+      d[(at + i) % n] += (crack + body + thump + bolt) * v * Math.min(1, t * 4000);
+    }
+  }
+  let peak = 0;
+  for (let i = 0; i < n; i++) { d[i] = Math.tanh(d[i] * .9); peak = Math.max(peak, Math.abs(d[i])); }
+  for (let i = 0; i < n; i++) d[i] *= .95 / peak;
+  return buf;
+}
+function startGun(i) {
+  const t = actx.currentTime, src = actx.createBufferSource(), out = output(i ? .65 : -.65);
+  src.buffer = gunLoop; src.loop = true; src.connect(out);
+  out.gain.setValueAtTime(VOL.gun, t); out.gain.setTargetAtTime(VOL.gun * .7, t + .4, .5); // dopo l'attacco si abbassa un po'
+  src.start(t); gunVoice[i] = { src, out };
+}
+function stopGun(i) {
+  const v = gunVoice[i], t = actx.currentTime; gunVoice[i] = null;
+  v.out.gain.cancelScheduledValues(t); v.out.gain.setTargetAtTime(0, t, .035); // coda dell'ultimo colpo
+  v.src.stop(t + .3);
+}
+// A ogni fotogramma allinea i suoni continui a quello che succede nel gioco
+function updateAudio() {
+  if (!actx) return;
+  guns.forEach((p, i) => {
+    const firing = soundOn && actx.state === 'running' && state === 'play' && H <= W && !!p.touch && p.life > 0;
+    if (firing && !gunVoice[i]) startGun(i);
+    else if (!firing && gunVoice[i]) stopGun(i);
+    if (gunVoice[i]) gunVoice[i].src.playbackRate.value = (i ? .95 : 1) * (on('rapid') ? 1.25 : 1);
+  });
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  try { localStorage.setItem(SOUND_KEY, soundOn ? 'si' : 'no'); } catch { /* vale solo per questa sessione */ }
+  if (!soundOn) { if (actx) actx.suspend().catch(() => {}); return; }
+  unlockAudio().then(() => { // due colpi di prova per far sentire che è attivo
+    if (!actx || !soundOn) return;
+    const src = actx.createBufferSource(), out = output(0); src.buffer = gunLoop; src.connect(out); out.gain.value = VOL.gun;
+    src.start(actx.currentTime, 0, .165);
+  });
+}
+const soundBtn = () => ({ x: W * .93 - 44, y: H - 58, s: 44 });
+function drawSoundBtn() {
+  const { x, y, s } = soundBtn(), cx = x + s * .4, cy = y + s / 2, col = soundOn ? '#fff4d6' : '#a89f8c';
+  roundRect(x, y, s, s, 10); g.fillStyle = '#1e3048'; g.fill(); g.strokeStyle = soundOn ? '#d8a53c' : '#6b6f78'; g.lineWidth = 1.5; g.stroke();
+  poly(col, [[cx - 9, cy - 4], [cx - 4, cy - 4], [cx + 3, cy - 10], [cx + 3, cy + 10], [cx - 4, cy + 4], [cx - 9, cy + 4]]);
+  g.lineCap = 'round';
+  if (soundOn) for (const q of [6, 11]) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(cx + 4, cy, q, -.8, .8); g.stroke(); }
+  else { line(cx + 8, cy - 5, cx + 17, cy + 5, '#ff7a5c', 2.5); line(cx + 17, cy - 5, cx + 8, cy + 5, '#ff7a5c', 2.5); }
+  text(soundOn ? 'Audio' : 'Muto', x + s / 2, y - 6, 11, 'center', col, 600);
+}
+for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => { unlockAudio(); }, { passive: true });
+document.addEventListener('visibilitychange', () => { // in secondo piano il gioco tace
+  if (!actx) return;
+  if (document.hidden) actx.suspend().catch(() => {}); else unlockAudio();
+});
+
 // Input: metà schermo = una mitragliatrice (mira relativa, fuoco finché premi)
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
+  if (H <= W && (state === 'start' || state === 'over')) {
+    const b = soundBtn();
+    if (e.clientX > b.x - 12 && e.clientX < b.x + b.s + 12 && e.clientY > b.y - 20 && e.clientY < b.y + b.s + 12) {
+      if (performance.now() - overAt > 800) toggleSound();
+      return;
+    }
+  }
+  unlockAudio();
   if (state !== 'play' || H > W) goFull();
   if (H > W) return;
   if (state === 'pick') {
@@ -1267,6 +1375,7 @@ function draw() {
   if (state !== 'play' || H > W) {
     g.fillStyle = '#101c2bd9'; g.fillRect(0, 0, W, H);
     if (H > W) return text('Ruota il telefono', W / 2, H / 2, 24);
+    drawSoundBtn();
     if (state === 'over') return drawOver();
     text('Torretta', W / 2, H * .36, 34);
     text(`v${VERSION}`, W / 2, H * .36 + 24, 13);
@@ -1285,6 +1394,7 @@ function loop(now) {
     updateParts(dt);
     notes.forEach(n => n.t += dt); notes = notes.filter(n => n.t < 1.6);
   }
+  updateAudio();
   draw();
   requestAnimationFrame(loop);
 }

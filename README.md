@@ -44,6 +44,10 @@ Then open `http://<your-computer-ip>:8000/Torretta.html` on the phone.
 - The target under the crosshair takes damage. Incoming threats (bullets and bombs) are hit first.
 - Each gun has its own health bar. A destroyed gun is out of action. The game ends when both are destroyed.
 
+### Sound
+
+Sound starts with your first tap (browsers don't allow it earlier). Use headphones to hear each gun on its own side. The **Audio** button on the start and game over screens turns sound on or off, and the choice is remembered. On iPhone, the silent switch may mute the game.
+
 ### Enemies and points
 
 | Target | Points |
