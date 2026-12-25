@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.12';
+const VERSION = '1.0.13';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -320,14 +320,15 @@ const alive = () => guns.filter(p => p.life > 0);
 
 // ---------- Audio ----------
 // Tutti i suoni sono generati dal codice. Volumi da regolare a orecchio:
-const VOL = { master: .8, gun: .45, plane: .8 };
+const VOL = { master: .8, gun: .45, plane: .8, hit: .34 };
 // Feature flag: true = il suono si sente, false = silenziato. Servono a valutare un suono alla volta
 const SOUND_FLAGS = {
-  guns: false,  // mitragliatrici (approvato)
-  planes: true, // esplosione degli aerei
+  guns: false,   // mitragliatrici (approvato)
+  planes: false, // esplosione degli aerei (approvato)
+  hits: true,    // colpi a segno sui nemici
 };
 const SOUND_KEY = 'torretta.audio';
-let soundOn = true, actx = null, master = null, gunLoop = null, planeBooms = null;
+let soundOn = true, actx = null, master = null, gunLoop = null, planeBooms = null, hitTinks = null;
 try { soundOn = localStorage.getItem(SOUND_KEY) !== 'no'; } catch { /* resta attivo */ }
 const gunVoice = [null, null];
 
@@ -341,6 +342,7 @@ function initAudio(ctx) {
   limit.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 2, a = Math.abs(x); return Math.sign(x) * (a < .7 ? a : .7 + .28 * Math.tanh((a - .7) / .28)); });
   master.connect(comp); comp.connect(half); half.connect(limit); limit.connect(ctx.destination);
   gunLoop = gunBuffer(ctx);
+  hitTinks = [0, 1, 2, 3].map(() => tinkBuffer(ctx));
   planeBooms = { // due varianti per tipo, così non suonano mai identiche
     fighter: [0, 1].map(() => boomBuffer(ctx, { dur: 1.8, bright: 2100, decay: 4.2, sub: 62, debris: 9 })),
     bomber: [0, 1].map(() => boomBuffer(ctx, { dur: 3.2, bright: 1500, decay: 1.9, sub: 44, debris: 16, second: .12 })),
@@ -421,6 +423,27 @@ function playBuffer(buf, vol, pan) {
   src.buffer = buf; src.playbackRate.value = rnd(.93, 1.07); src.connect(out); out.gain.value = vol; src.start();
   return { src, out };
 }
+// Colpo sulla lamiera: risonanze metalliche non armoniche, smorzate, più un breve impatto
+function tinkBuffer(ctx) {
+  const sr = ctx.sampleRate, n = Math.round(sr * .22), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  const base = rnd(760, 900), modes = [[1, 1, 26], [1.58, .7, 32], [2.42, .5, 42], [3.31, .22, 58]].map(([f, v, k]) => [base * f * rnd(.985, 1.015), v * rnd(.8, 1.1), k, rnd(0, 6.28)]);
+  const lp = 1 - Math.exp(-2 * Math.PI * 1500 / sr); let low = 0, peak = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr; low += (Math.random() * 2 - 1 - low) * lp;
+    let v = low * Math.exp(-t * 85) * 1.6;
+    for (const [f, a, k, ph] of modes) v += Math.sin(2 * Math.PI * f * t + ph) * a * Math.exp(-t * k) * .5;
+    d[i] = v * Math.min(1, t * 500) * Math.min(1, (n - i) / (sr * .02)); peak = Math.max(peak, Math.abs(d[i]));
+  }
+  for (let i = 0; i < n; i++) d[i] *= .95 / peak;
+  return buf;
+}
+const hitWait = [0, 0];
+function playHit(side, x, heavy, dt) { // al massimo una decina al secondo per arma; più grave sulle parti del boss
+  if ((hitWait[side] -= dt) > 0) return;
+  hitWait[side] = rnd(.085, .14);
+  if (!canPlay('hits')) return;
+  playBuffer(hitTinks[Math.random() * 4 | 0], VOL.hit * rnd(.75, 1), (x - .5) * 1.4).src.playbackRate.value *= heavy ? .62 : 1;
+}
 let booms = [];
 function playPlaneBoom(p) { // dal lato in cui si trova l'aereo, più piano se è lontano
   if (!canPlay('planes')) return;
@@ -458,7 +481,9 @@ function toggleSound() {
   try { localStorage.setItem(SOUND_KEY, soundOn ? 'si' : 'no'); } catch { /* vale solo per questa sessione */ }
   if (!soundOn) { if (actx) actx.suspend().catch(() => {}); return; }
   unlockAudio().then(() => { // un suono di prova per far sentire che è attivo
-    if (!canPlay('guns')) { playPlaneBoom({ x: .5, z: .5 }); return; }
+    if (canPlay('hits')) return playHit(0, .5, false, 1);
+    if (canPlay('planes')) return playPlaneBoom({ x: .5, z: .5 });
+    if (!canPlay('guns')) return;
     const src = actx.createBufferSource(), out = output(0); src.buffer = gunLoop; src.connect(out); out.gain.value = VOL.gun;
     src.start(actx.currentTime, 0, .165);
   });
@@ -780,6 +805,7 @@ function update(dt) {
       continue;
     }
     const at = q ? partPos(q) : hit, r = q ? q.r * bossR() : radius(hit);
+    if (q || hit.bomber !== undefined) playHit(gun.side, at.x, !!q, dt);
     if (Math.random() < dt * 30) { // scintille dei colpi a segno
       const x = at.x * W + rnd(-r, r) * .5, y = at.y * H + rnd(-r, r) * .3;
       for (let i = 0; i < 3; i++) {
