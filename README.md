@@ -109,6 +109,8 @@ Twice per level, **halfway through the waves and after the boss**, the game paus
 | Fast reload | -15% reload time |
 | Emergency repair | Brings a destroyed gun back into action at 50% health (once per game) |
 
+Each upgrade changes how the guns look, level by level: more barrels, armour plates, ammunition boxes, and so on.
+
 When there is nothing left to choose, each boss defeated gives both guns 30% health instead, and brings a destroyed one back into action.
 
 ## Development
