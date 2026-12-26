@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.15';
+const VERSION = '1.0.16';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -326,9 +326,9 @@ const VOL = {
 };
 // Feature flag: true = il suono si sente, false = silenziato
 const SOUND_FLAGS = {
-  guns: true,     // mitragliatrici (approvato)
-  planes: true,   // esplosione degli aerei (approvato)
-  hits: true,     // colpi a segno sui nemici (approvato)
+  guns: true,     // mitragliatrici
+  planes: true,   // esplosione degli aerei
+  hits: true,     // colpi a segno sui nemici
   armor: true,    // colpi respinti dalla corazza del boss
   whistle: true,  // fischio delle bombe
   shotDown: true, // proiettili e bombe abbattuti
@@ -576,7 +576,6 @@ function playArmor(side, x, dt) {
 
 // Suoni continui: seguono lo stato del gioco e si spengono da soli quando nessuno li richiede più
 const live = new Map();
-let demo = null; // ascolto di prova di un suono continuo: { flag, at }
 function oscVoice(pan, type, detunes, cut) {
   const out = output(pan), lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = cut; lp.connect(out); out.gain.value = 0;
   return { out, srcs: detunes.map(c => { const o = actx.createOscillator(); o.type = type; o.detune.value = c; o.connect(lp); o.start(); return o; }) };
@@ -595,27 +594,20 @@ function updateLive() {
     v.out.gain.setTargetAtTime(vol, t, smooth);
     v.srcs.forEach(o => o[param].setTargetAtTime(value, t, .03));
   };
-  const dur = { whistle: 2.6, siren: 3.5, engine: 4 };
-  if (demo && (clock - demo.at > dur[demo.flag] || state !== 'start')) demo = null;
-  const sample = flag => demo && demo.flag === flag ? (clock - demo.at) / dur[flag] : -1;
   // Fischio: scende di tono e cresce di volume mentre la bomba si avvicina, dal lato preso di mira
   const whistle = (key, side, k, n, detune) =>
     hold(key, () => oscVoice(panGun(side), 'sine', [detune], 3000), VOL.whistle * (.15 + .85 * k) / Math.sqrt(n), .05, 'frequency', 1650 - 1050 * k);
   if (canPlay('whistle')) {
     const bombs = playing ? shots.filter(s => s.bomb && s.hp > 0) : [];
     for (const s of bombs) whistle(s, s.gun.side, s.t, bombs.length, s.tune ??= rnd(-90, 90));
-    if (sample('whistle') >= 0) whistle('demo', 0, sample('whistle'), 1, 0);
   }
   // Sirena: due ululati e mezzo nei secondi di tregua
-  const calmFor = playing && phase === 'calm' ? CFG.calm - calm : sample('siren') * dur.siren;
-  if (canPlay('siren') && calmFor >= 0)
-    hold('siren', () => oscVoice(0, 'triangle', [-7, 7], 1500), VOL.siren, .15, 'frequency', 330 + 330 * (.5 - .5 * Math.cos(calmFor * Math.PI)));
+  if (canPlay('siren') && playing && phase === 'calm')
+    hold('siren', () => oscVoice(0, 'triangle', [-7, 7], 1500), VOL.siren, .15, 'frequency', 330 + 330 * (.5 - .5 * Math.cos((CFG.calm - calm) * Math.PI)));
   // Motori: crescono con l'avvicinamento, restano di sottofondo nello scontro e si spengono durante la caduta
-  if (canPlay('engine')) {
-    if (playing && boss) {
-      const fall = phase === 'fall' ? Math.min(1, boss.t / CFG.bossFall) : 0;
-      hold('engine', engineVoice, VOL.engine * (boss.ready ? .5 : fall ? .5 * (1 - fall) : .06 + .94 * Math.pow(boss.scale, .8)), boss.ready ? .8 : .1, 'playbackRate', (boss.ready ? 1 : .88 + .12 * boss.scale) * (1 - .45 * fall));
-    } else if (sample('engine') >= 0) hold('engine', engineVoice, VOL.engine * (.06 + .94 * sample('engine')), .1, 'playbackRate', .88 + .12 * sample('engine'));
+  if (canPlay('engine') && playing && boss) {
+    const fall = phase === 'fall' ? Math.min(1, boss.t / CFG.bossFall) : 0;
+    hold('engine', engineVoice, VOL.engine * (boss.ready ? .5 : fall ? .5 * (1 - fall) : .06 + .94 * Math.pow(boss.scale, .8)), boss.ready ? .8 : .1, 'playbackRate', (boss.ready ? 1 : .88 + .12 * boss.scale) * (1 - .45 * fall));
   }
   for (const [key, v] of live) {
     if (wanted.has(key)) continue;
@@ -665,66 +657,6 @@ function drawSoundBtn() {
   else { line(cx + 8, cy - 5, cx + 17, cy + 5, '#ff7a5c', 2.5); line(cx + 17, cy - 5, cx + 8, cy + 5, '#ff7a5c', 2.5); }
   text(soundOn ? 'Audio' : 'Muto', x + s / 2, y - 6, 11, 'center', col, 600);
 }
-
-// ---------- PROVA SUONI (temporaneo) ----------
-// Selettori nella schermata iniziale per accendere e spegnere i singoli suoni. Per rimuoverli: togliere questo
-// blocco e le righe segnate con "PROVA SUONI"; restano valide le scelte scritte in SOUND_FLAGS
-const TEST_KEY = 'torretta.provaSuoni';
-const TEST_SOUNDS = { // etichetta e ascolto di prova quando si accende
-  guns: ['Mitragliatrici', () => { const v = playBuffer(gunLoop, VOL.gun, 0); v.src.stop(actx.currentTime + .6); }],
-  planes: ['Aerei abbattuti', () => playPlaneBoom({ x: .5, z: .5 })],
-  hits: ['Colpi a segno', () => playHit(0, .5, false, 1)],
-  armor: ['Corazza', () => playArmor(0, .5, 1)],
-  whistle: ['Fischio bombe', () => { demo = { flag: 'whistle', at: clock }; }],
-  shotDown: ['Colpi abbattuti', () => play('shotDown', 'popBomb', VOL.popBomb)],
-  damage: ['Danno subìto', () => play('damage', 'damageBomb', VOL.damageBomb)],
-  alarm: ['Allarme', () => playTune('alarm', 'alarm', VOL.alarm)],
-  crate: ['Cassa bonus', () => playTune('crate', 'crate', VOL.crate)],
-  promo: ['Promozione', () => playTune('promo', 'fanfare', VOL.promo)],
-  siren: ['Sirena boss', () => { demo = { flag: 'siren', at: clock }; }],
-  engine: ['Motori boss', () => { demo = { flag: 'engine', at: clock }; }],
-  bossDown: ['Boss distrutto', () => play('bossDown', 'bossFinal', VOL.bossFinal)],
-};
-try {
-  const saved = JSON.parse(localStorage.getItem(TEST_KEY)) || {};
-  for (const k in SOUND_FLAGS) if (typeof saved[k] === 'boolean') SOUND_FLAGS[k] = saved[k];
-} catch { /* restano i valori di partenza */ }
-const TEST_BOTTOM = 128; // fino a dove arriva il pannello
-function testButtons() { // 5 colonne per 3 righe
-  const x0 = W * .07, cw = W * .86 / 5;
-  return [...Object.keys(TEST_SOUNDS), 'all', 'none'].map((k, i) => ({ k, x: x0 + i % 5 * cw + 3, y: 8 + (i / 5 | 0) * 40, w: cw - 6, h: 34 }));
-}
-function drawTestPanel() {
-  for (const { k, x, y, w, h } of testButtons()) {
-    const cmd = k === 'all' || k === 'none', act = !cmd && SOUND_FLAGS[k];
-    roundRect(x, y, w, h, 7); g.fillStyle = cmd ? '#1e3048' : act ? '#2f6b3a' : '#4a2a2a'; g.fill();
-    text(k === 'all' ? 'Tutti sì' : k === 'none' ? 'Tutti no' : (act ? '✓ ' : '✗ ') + TEST_SOUNDS[k][0], x + w / 2, y + h / 2 + 4, 11, 'center', cmd || act ? '#fff4d6' : '#b9a59a', 600);
-  }
-}
-function tapTestPanel(px, py) { // true se il tocco era sul pannello: non deve iniziare la partita
-  if (py > TEST_BOTTOM) return false;
-  const b = testButtons().find(b => px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h);
-  if (!b) return true;
-  demo = null;
-  if (b.k === 'all' || b.k === 'none') for (const k in SOUND_FLAGS) SOUND_FLAGS[k] = b.k === 'all';
-  else if (SOUND_FLAGS[b.k] = !SOUND_FLAGS[b.k]) unlockAudio().then(() => { if (state === 'start' && canPlay(b.k)) TEST_SOUNDS[b.k][1](); });
-  try { localStorage.setItem(TEST_KEY, JSON.stringify(SOUND_FLAGS)); } catch { /* vale solo per questa sessione */ }
-  return true;
-}
-// A fine partita: pulsante per tornare ai selettori
-const testBack = () => ({ x: W * .07, y: H - 58, w: 64, h: 44 });
-function drawTestBack() {
-  const { x, y, w, h } = testBack();
-  roundRect(x, y, w, h, 10); g.fillStyle = '#1e3048'; g.fill(); text('Suoni', x + w / 2, y + h / 2 + 5, 13);
-}
-function tapTestBack(px, py) {
-  const { x, y, w, h } = testBack();
-  if (px < x - 12 || px > x + w + 12 || py < y - 12) return false;
-  if (performance.now() - overAt > 800) state = 'start';
-  return true;
-}
-// ---------- fine PROVA SUONI ----------
-
 for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, () => { unlockAudio(); }, { passive: true });
 document.addEventListener('visibilitychange', () => { // in secondo piano il gioco tace
   if (!actx) return;
@@ -740,7 +672,6 @@ cv.addEventListener('pointerdown', e => {
       if (performance.now() - overAt > 800) toggleSound();
       return;
     }
-    if (state === 'start' ? tapTestPanel(e.clientX, e.clientY) : tapTestBack(e.clientX, e.clientY)) return; // PROVA SUONI
   }
   unlockAudio();
   if (state !== 'play' || H > W) goFull();
@@ -1697,14 +1628,12 @@ function draw() {
     g.fillStyle = '#101c2bd9'; g.fillRect(0, 0, W, H);
     if (H > W) return text('Ruota il telefono', W / 2, H / 2, 24);
     drawSoundBtn();
-    if (state === 'over') { drawTestBack(); return drawOver(); } // PROVA SUONI: togliere drawTestBack
-    drawTestPanel(); // PROVA SUONI: togliere e rimettere titolo a H * .36, istruzioni a .53, inizio a .7, nota iPhone a .85
-    const ty = Math.max(H * .36, TEST_BOTTOM + 30);
-    text('Torretta', W / 2, ty, 34);
-    text(`v${VERSION}`, W / 2, ty + 20, 13);
-    text('Un pollice per lato: trascina per mirare e sparare', W / 2, Math.max(H * .53, ty + 48), 16);
-    text('Tocca per iniziare', W / 2, Math.max(H * .7, ty + 80), 18);
-    if (iosHint) text('Schermo intero: Condividi → Aggiungi alla schermata Home', W / 2, Math.max(H * .85, ty + 108), 13);
+    if (state === 'over') return drawOver();
+    text('Torretta', W / 2, H * .36, 34);
+    text(`v${VERSION}`, W / 2, H * .36 + 24, 13);
+    text('Un pollice per lato: trascina per mirare e sparare', W / 2, H * .53, 16);
+    text('Tocca per iniziare', W / 2, H * .7, 18);
+    if (iosHint) text('Schermo intero: Condividi → Aggiungi alla schermata Home', W / 2, H * .85, 13);
   }
 }
 
