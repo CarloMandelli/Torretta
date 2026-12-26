@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.21';
+const VERSION = '1.0.22';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -222,11 +222,11 @@ addEventListener('resize', resize); resize();
 // ---------- Stato di gioco ----------
 // Valori da regolare per bilanciare il gioco
 const CFG = {
-  life: 100, bullet: 7, bomb: 22, dps: 10, aim: 1.8, hitPad: 14,
+  life: 100, bullet: 7, bomb: 22, dps: 10, aim: 1.8, hitPad: 20,
   bonusTime: 10, crateFighter: .12, crateBomber: .35, crateHp: 1.2,
   widePad: 36, flakEvery: .7, flakDmg: 8,
   // Caricatore: colpi, colpi al secondo, secondi per una ricarica completa, attesa dopo aver alzato il pollice
-  mag: 72, fireRate: 12, reload: 2, reloadWait: .25,
+  mag: 96, fireRate: 12, reload: 2, reloadWait: .25,
   barrels: .15, armor: 20, mechanic: .5, emergency: .5, magUp: .25, reloadUp: .15,
   mechanicWait: 5, permMax: 3, // secondi senza danni prima che il Meccanico ripari; livello massimo dei potenziamenti
   finalHeal: .3, bossPause: 1.2, // vita dopo il boss a potenziamenti finiti; attesa tra la fine del boss e la promozione
