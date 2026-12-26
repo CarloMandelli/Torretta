@@ -72,7 +72,7 @@ After about 90 seconds no more planes arrive. Once the sky is clear you get 5 se
 - **The bomb bay** in the middle drops bombs. Destroying it is optional, but makes the final phase safer.
 - **The core** is armoured until both turrets are gone. Then it opens up and attacks: destroy it to win.
 - **From level 2, rockets** rise from the airship's back, then dive at each working gun. You can shoot them down in flight.
-- **From level 3, escort fighters** come out from behind the airship, two at a time (three from level 6). They go down with the airship when it is defeated.
+- **From level 3, escort fighters** come out from behind the airship: one at a time at first, two from level 5 and three from level 7. They go down with the airship when it is defeated.
 
 Defeating the boss takes you to the next level: working guns recover 30% of their health, the time of day changes, and planes and boss get tougher. They also wear new colours: there are five liveries, repeating from level 6. Score and upgrades carry over. A promotion follows.
 

@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.22';
+const VERSION = '1.0.23';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -222,7 +222,7 @@ addEventListener('resize', resize); resize();
 // ---------- Stato di gioco ----------
 // Valori da regolare per bilanciare il gioco
 const CFG = {
-  life: 100, bullet: 7, bomb: 22, dps: 10, aim: 1.8, hitPad: 20,
+  life: 100, bullet: 7, bomb: 22, dps: 13, aim: 1.8, hitPad: 20,
   bonusTime: 10, crateFighter: .12, crateBomber: .35, crateHp: 1.2,
   widePad: 36, flakEvery: .7, flakDmg: 8,
   // Caricatore: colpi, colpi al secondo, secondi per una ricarica completa, attesa dopo aver alzato il pollice
@@ -231,16 +231,16 @@ const CFG = {
   mechanicWait: 5, permMax: 3, // secondi senza danni prima che il Meccanico ripari; livello massimo dei potenziamenti
   finalHeal: .3, bossPause: 1.2, // vita dopo il boss a potenziamenti finiti; attesa tra la fine del boss e la promozione
   // Livelli: durata delle ondate, tregua prima del boss, vita recuperata e aumento di difficoltà per livello
-  waveTime: 90, calm: 5, levelHeal: .3, planeHpUp: .12, bossHpUp: .25, bossFireUp: .08,
+  waveTime: 90, calm: 5, levelHeal: .3, planeHpUp: .05, bossHpUp: .25, bossFireUp: .06,
   // Ondate: difficoltà aggiunta a ogni livello (in secondi di gioco), intervallo minimo tra gli aerei, quanto cala per livello e sotto cui non scende
-  pressureUp: 15, gap: 1.45, gapDown: .05, gapMin: .75,
+  pressureUp: 10, gap: 1.6, gapDown: .05, gapMin: .9,
   // Boss: durata di arrivo e caduta, vita delle parti, secondi tra un attacco e l'altro
   bossArrive: 8, bossFall: 3.5, bossPoints: 2000, turretHp: 70, bayHp: 60, coreHp: 180,
   turretEvery: 3.4, bayEvery: 5, bayFury: 3.2, coreEvery: 1,
   // Razzi: livello da cui compaiono, danno, vita, secondi di volo, secondi tra le salve, punti
   rocketFrom: 2, rocket: 10, rocketHp: 1.6, rocketTime: 4, rocketEvery: 9, rocketPoints: 40,
-  // Caccia di scorta: livello da cui compaiono, secondi tra le uscite, quanti per volta (dal livello escortMoreFrom uno in più)
-  escortFrom: 3, escortEvery: 15, escorts: 2, escortMoreFrom: 6,
+  // Caccia di scorta: livello da cui compaiono, caccia al minuto in più a ogni livello, livelli per averne uno in più, massimo per volta
+  escortFrom: 3, escortRate: 1.9, escortStep: 2, escorts: 3,
 };
 // Bonus a tempo: arrivano nelle casse col paracadute
 const TIMED = {
@@ -925,12 +925,14 @@ function updateBoss(dt) {
     play('rockets', 'rocket', VOL.rocket, panAt(b.x));
   }
   if (level >= CFG.escortFrom && (b.escortCool -= dt) <= 0) {
-    b.escortCool = CFG.escortEvery;
+    const n = Math.min(CFG.escorts, 1 + Math.floor((level - CFG.escortFrom) / CFG.escortStep));
+    b.escortCool = 60 * n / (CFG.escortRate * (level - 1)); // più caccia per volta, ma con un ritmo che cresce in modo costante
     if (!planes.length) { // una nuova uscita solo quando il cielo è libero
       if (!b.escorted) { b.escorted = true; note('Caccia di scorta!', '#ff8a5c', .5, .62); }
-      const n = CFG.escorts + (level >= CFG.escortMoreFrom ? 1 : 0), hp = 7 * (1 + (level - 1) * CFG.planeHpUp);
+      const hp = 7 * (1 + (level - 1) * CFG.planeHpUp);
+      b.sorties = (b.sorties || 0) + 1;
       for (let i = 0; i < n; i++) { // sbucano da dietro lo scafo, sui due lati
-        const d = i % 2 ? 1 : -1;
+        const d = (i + b.sorties) % 2 ? 1 : -1;
         planes.push({ bomber: false, x: b.x + d * rnd(.5, .8) * R / W, y: b.y - rnd(.05, .2) * R / H, vx: d * rnd(.07, .12), z: 1, hp, hp0: hp, cool: rnd(2, 3) });
       }
     }
