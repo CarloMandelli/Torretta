@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.18';
+const VERSION = '1.0.19';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -1648,15 +1648,14 @@ function drawHud(gun) {
   if (gun.life > 0) {
     const x = gun.x * W, y = gun.y * H, k = on('wide') ? 1.7 : 1;
     g.strokeStyle = gun.side ? '#7fe0d4' : '#ffb04a'; g.lineWidth = 1.5;
-    g.beginPath(); g.arc(x, y, 18 * k, 0, 7);
-    g.moveTo(x - 27 * k, y); g.lineTo(x - 9 * k, y); g.moveTo(x + 9 * k, y); g.lineTo(x + 27 * k, y);
+    g.beginPath(); g.moveTo(x - 27 * k, y); g.lineTo(x - 9 * k, y); g.moveTo(x + 9 * k, y); g.lineTo(x + 27 * k, y);
     g.moveTo(x, y - 27 * k); g.lineTo(x, y - 9 * k); g.moveTo(x, y + 9 * k); g.lineTo(x, y + 27 * k); g.stroke();
-    // Anello dei colpi: si svuota sparando e si riempie ricaricando
-    const left = gun.ammo / CFG.mag, R = 33 * k, top = -Math.PI / 2;
-    g.lineWidth = 6; g.strokeStyle = '#0007'; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
-    g.lineWidth = 4; g.strokeStyle = on('rapid') ? TIMED.rapid.color : gun.empty ? '#ffffffb0' : left < .25 ? '#ff5a3c' : gun.side ? '#7fe0d4' : '#ffb04a';
+    // Il cerchio del mirino mostra i colpi: si svuota sparando e si riempie ricaricando
+    const left = gun.ammo / CFG.mag, R = 18 * k, top = -Math.PI / 2;
+    g.lineWidth = 3.5; g.strokeStyle = '#0006'; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
+    g.lineWidth = 2.5; g.strokeStyle = on('rapid') ? TIMED.rapid.color : gun.empty ? '#fff' : left < .25 ? '#ff5a3c' : gun.side ? '#7fe0d4' : '#ffb04a';
     if (left > 0) { g.beginPath(); g.arc(x, y, R, top, top + Math.PI * 2 * left); g.stroke(); }
-    if (gun.empty) text('Ricarica', x, y + R + 16, 12);
+    if (gun.empty) text('Ricarica', x, y + 27 * k + 14, 12);
   }
   const bw = W * .22, hx = gun.side ? W * .93 - bw : W * .07;
   g.fillStyle = '#0006'; g.fillRect(hx, 16, bw, 10);
