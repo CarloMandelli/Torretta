@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.19';
+const VERSION = '1.0.20';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -227,9 +227,13 @@ const CFG = {
   widePad: 36, flakEvery: .7, flakDmg: 8,
   // Caricatore: colpi, colpi al secondo, secondi per una ricarica completa, attesa dopo aver alzato il pollice
   mag: 72, fireRate: 12, reload: 2, reloadWait: .25,
-  barrels: .15, armor: 20, mechanic: .5, emergency: .5,
+  barrels: .15, armor: 20, mechanic: .5, emergency: .5, magUp: .25, reloadUp: .15,
+  mechanicWait: 5, permMax: 3, // secondi senza danni prima che il Meccanico ripari; livello massimo dei potenziamenti
+  finalHeal: .3, bossPause: 1.2, // vita dopo il boss a potenziamenti finiti; attesa tra la fine del boss e la promozione
   // Livelli: durata delle ondate, tregua prima del boss, vita recuperata e aumento di difficoltà per livello
-  waveTime: 90, calm: 5, levelHeal: .3, planeHpUp: .2, bossHpUp: .4, bossFireUp: .15,
+  waveTime: 90, calm: 5, levelHeal: .3, planeHpUp: .12, bossHpUp: .25, bossFireUp: .08,
+  // Ondate: difficoltà aggiunta a ogni livello (in secondi di gioco), intervallo minimo tra gli aerei, quanto cala per livello e sotto cui non scende
+  pressureUp: 15, gap: 1.45, gapDown: .05, gapMin: .75,
   // Boss: durata di arrivo e caduta, vita delle parti, secondi tra un attacco e l'altro
   bossArrive: 8, bossFall: 3.5, bossPoints: 2000, turretHp: 70, bayHp: 60, coreHp: 180,
   turretEvery: 3.4, bayEvery: 5, bayFury: 3.2, coreEvery: 1,
@@ -242,27 +246,32 @@ const TIMED = {
   double: { name: 'Punti doppi', short: 'x2', color: '#81c784' },
   flak:   { name: 'Contraerea', short: 'Flak', color: '#b39ddb' },
 };
-// Bonus permanenti: si scelgono ai traguardi di punteggio
+// Bonus permanenti: se ne sceglie uno a metà delle ondate e uno dopo il boss
 const PERMS = {
   barrels:   { name: 'Canne migliorate', desc: '+15% danno' },
   armor:     { name: 'Corazza', desc: '+20 vita massima' },
-  mechanic:  { name: 'Meccanico', desc: 'Riparazione lenta continua' },
+  mechanic:  { name: 'Meccanico', desc: 'Ripara le armi dopo 5 secondi senza danni' },
+  magazine:  { name: 'Caricatore capiente', desc: '+25% colpi' },
+  reload:    { name: 'Ricarica rapida', desc: '-15% tempo di ricarica' },
   emergency: { name: "Riparazione d'emergenza", desc: 'Rimette in funzione una mitragliatrice distrutta', once: true },
 };
 let guns, planes, shots, wrecks, parts, crates, notes, score, time, spawn, state = 'start', overAt = 0;
 // Fasi del livello: waves (ondate) → clear (ultimi aerei) → calm (tregua) → boss → fall (caduta) → livello successivo
 let level, levelTime, phase, calm, boss;
-let timed, perms, nextGoal, choices, pickAt = 0, flakCool = 0;
+let timed, perms, midPick, pickWait, choices, pickAt = 0, flakCool = 0;
 
 function reset() {
-  guns = [0, 1].map(i => ({ side: i, x: i ? .68 : .32, y: .42, life: CFG.life, max: CFG.life, touch: null, flash: 0, ammo: CFG.mag, empty: false, idle: 0, cue: false }));
+  perms = Object.fromEntries(Object.keys(PERMS).map(k => [k, 0]));
+  guns = [0, 1].map(i => ({ side: i, x: i ? .68 : .32, y: .42, life: CFG.life, max: CFG.life, touch: null, flash: 0, ammo: CFG.mag, empty: false, idle: 0, cue: false, hurt: 0 }));
   planes = []; shots = []; wrecks = []; parts = []; crates = []; notes = []; score = 0; time = 0; spawn = 1;
-  timed = {}; perms = { barrels: 0, armor: 0, mechanic: 0, emergency: 0 }; nextGoal = 1000; flakCool = 0;
+  timed = {}; midPick = false; pickWait = 0; // midPick: promozione di metà ondate già data; pickWait: attesa di quella dopo il boss
+  flakCool = 0;
   level = 1; levelTime = 0; phase = 'waves'; calm = 0; boss = null; setTheme(0, false);
 }
 const on = k => timed[k] > 0;
 const isFiring = gun => !!gun.touch && gun.life > 0 && !gun.empty;
-function fillMag(gun) { gun.ammo = CFG.mag; gun.empty = gun.cue = false; }
+const magSize = () => CFG.mag * (1 + CFG.magUp * perms.magazine), reloadTime = () => CFG.reload * (1 - CFG.reloadUp * perms.reload);
+function fillMag(gun) { gun.ammo = magSize(); gun.empty = gun.cue = false; }
 // Col pollice alzato i colpi tornano un po' alla volta; a caricatore vuoto (empty) non si spara fino alla ricarica completa
 function updateMag(gun, dt) {
   if (gun.life <= 0) return;
@@ -270,17 +279,16 @@ function updateMag(gun, dt) {
     gun.idle = 0;
     if (on('rapid')) return; // il fuoco rapido non consuma colpi
     gun.ammo -= CFG.fireRate * dt;
-    if (gun.ammo < CFG.mag * .7) gun.cue = true; // sotto questa soglia la ricarica si fa sentire
+    if (gun.ammo < magSize() * .7) gun.cue = true; // sotto questa soglia la ricarica si fa sentire
     if (gun.ammo <= 0) { gun.ammo = 0; gun.empty = true; play('reload', 'magOut', VOL.reload, panGun(gun.side)); }
     return;
   }
   gun.idle += dt;
-  if (gun.ammo >= CFG.mag || !gun.empty && gun.idle < CFG.reloadWait) return;
-  gun.ammo += CFG.mag / CFG.reload * dt;
-  if (gun.cue && gun.ammo > CFG.mag * .85) { gun.cue = false; play('reload', 'magIn', VOL.reload, panGun(gun.side)); }
-  if (gun.ammo >= CFG.mag) fillMag(gun);
+  if (gun.ammo >= magSize() || !gun.empty && gun.idle < CFG.reloadWait) return;
+  gun.ammo += magSize() / reloadTime() * dt;
+  if (gun.cue && gun.ammo > magSize() * .85) { gun.cue = false; play('reload', 'magIn', VOL.reload, panGun(gun.side)); }
+  if (gun.ammo >= magSize()) fillMag(gun);
 }
-const goalAfter = v => v < 1000 ? 1000 : v < 2500 ? 2500 : v < 5000 ? 5000 : v + 3000;
 function note(txt, color, x = .5, y = .45) { notes.push({ txt, color, x, y, t: 0 }); }
 function addScore(v) { score += on('double') ? v * 2 : v; }
 
@@ -290,8 +298,14 @@ function cardRects() {
   const x0 = (W - n * cw - (n - 1) * gap) / 2;
   return choices.map((k, i) => ({ k, x: x0 + i * (cw + gap), y: H * .27, w: cw, h: ch }));
 }
+const permPool = () => Object.keys(PERMS).filter(k => perms[k] < (PERMS[k].once ? 1 : CFG.permMax));
+function bossReward() { // dopo il boss: una promozione o, se i potenziamenti sono finiti, vita per entrambe le armi
+  if (permPool().length) return openPick();
+  guns.forEach(p => { if (p.life <= 0) fillMag(p); p.life = Math.min(p.max, p.life + p.max * CFG.finalHeal); });
+  note(`Armi riparate: +${Math.round(CFG.finalHeal * 100)}% vita`, '#9ccc65', .5, .56); playTune('promo', 'confirm', VOL.promo);
+}
 function openPick() {
-  const pool = Object.keys(PERMS).filter(k => !(PERMS[k].once && perms[k]));
+  const pool = permPool();
   choices = pool.sort(() => Math.random() - .5).slice(0, 3);
   guns.forEach(p => p.touch = null);
   state = 'pick'; pickAt = performance.now(); playTune('promo', 'fanfare', VOL.promo);
@@ -299,6 +313,7 @@ function openPick() {
 function applyPerm(k) {
   perms[k]++;
   if (k === 'armor') guns.forEach(p => { p.max += CFG.armor; if (p.life > 0) p.life += CFG.armor; });
+  if (k === 'magazine') guns.forEach(p => { if (p.life > 0) fillMag(p); });
   if (k === 'emergency') { // ripara subito se c'è già un'arma distrutta, altrimenti resta di riserva
     const dead = guns.find(p => p.life <= 0);
     if (dead) { dead.life = dead.max * CFG.emergency; perms.emergency = 2; fillMag(dead); }
@@ -306,7 +321,7 @@ function applyPerm(k) {
   note(PERMS[k].name + '!', '#fff4d6'); playTune('promo', 'confirm', VOL.promo);
 }
 function damageGun(gun, dmg) {
-  gun.life = Math.max(0, gun.life - dmg);
+  gun.life = Math.max(0, gun.life - dmg); gun.hurt = CFG.mechanicWait;
   if (gun.life <= 0 && perms.emergency === 1) { // riparazione d'emergenza automatica
     gun.life = gun.max * CFG.emergency; perms.emergency = 2; fillMag(gun);
     note("Riparazione d'emergenza!", '#9ccc65', gun.side ? .75 : .25, .6);
@@ -784,7 +799,7 @@ function boom(nx, ny, r, { dust = false, debris = 0 } = {}) {
 }
 
 // ---------- Logica ----------
-const pressure = () => levelTime + (level - 1) * 40; // la difficoltà delle ondate cresce col tempo e col livello
+const pressure = () => levelTime + (level - 1) * CFG.pressureUp; // la difficoltà delle ondate cresce col tempo e col livello
 function addPlane() {
   const bomber = Math.random() < Math.min(.4, .15 + pressure() / 300), dir = Math.random() < .5 ? 1 : -1;
   const p = bomber
@@ -901,7 +916,7 @@ function updateBoss(dt) {
   }
 }
 function nextLevel() {
-  boss = null; level++; levelTime = 0; phase = 'waves'; spawn = 2.5;
+  boss = null; level++; levelTime = 0; phase = 'waves'; spawn = 2.5; midPick = false; pickWait = CFG.bossPause;
   guns.forEach(p => { if (p.life > 0) p.life = Math.min(p.max, p.life + p.max * CFG.levelHeal); });
   setTheme((level - 1) % THEMES.length, true);
   note(`Livello ${level}`, '#ffd166', .5, .42);
@@ -910,7 +925,7 @@ function updateLevel(dt) {
   levelTime += dt;
   if (phase === 'waves') {
     if (levelTime >= CFG.waveTime) phase = 'clear';
-    else if ((spawn -= dt) <= 0) { addPlane(); spawn = Math.max(Math.max(.75, 1.2 - level * .1), 3.5 - pressure() / 40); }
+    else if ((spawn -= dt) <= 0) { addPlane(); spawn = Math.max(CFG.gapMin, CFG.gap - level * CFG.gapDown, 3.5 - pressure() / 40); }
   } else if (phase === 'clear') {
     if (!planes.length) { phase = 'calm'; calm = CFG.calm; }
   } else if (phase === 'calm') {
@@ -976,7 +991,8 @@ function update(dt) {
     const open = boss.parts.filter(canHit), q = open[Math.floor(Math.random() * open.length)], c = partPos(q);
     boom(c.x, c.y, 16 * u); damageBoss(q, CFG.flakDmg);
   }
-  if (perms.mechanic) guns.forEach(p => { if (p.life > 0) p.life = Math.min(p.max, p.life + perms.mechanic * CFG.mechanic * dt); });
+  for (const p of guns) p.hurt = Math.max(0, p.hurt - dt);
+  if (perms.mechanic) guns.forEach(p => { if (p.life > 0 && !p.hurt) p.life = Math.min(p.max, p.life + perms.mechanic * CFG.mechanic * dt); });
   const dps = CFG.dps * (1 + perms.barrels * CFG.barrels) * (on('rapid') ? 2 : 1);
   const pad = on('wide') ? CFG.widePad : CFG.hitPad;
   for (const gun of guns) {
@@ -1034,7 +1050,8 @@ function update(dt) {
   shots = shots.filter(s => s.hp > 0);
   crates = crates.filter(c => c.hp > 0);
   if (!alive().length) { state = 'over'; overAt = performance.now(); saveScore(); }
-  else if (!boss && score >= nextGoal) { nextGoal = goalAfter(nextGoal); openPick(); }
+  else if (pickWait > 0) { if ((pickWait -= dt) <= 0) bossReward(); }
+  else if (!midPick && phase === 'waves' && levelTime >= CFG.waveTime / 2) { midPick = true; if (permPool().length) openPick(); }
 }
 
 function dome(side) { return { x: W * (side ? .84 : .16), rx: H * .46, ry: H * .42 }; }
@@ -1455,7 +1472,7 @@ function drawGun(gun) {
   const { bx, by, a, len, w } = gunGeom(gun), broken = gun.life <= 0, firing = isFiring(gun);
   const steel = (h, hi = '#8c979e') => grad(0, -h, 0, h, '#252b30', hi, '#414a51', '#121518');
   g.save(); g.translate(bx, by); g.rotate(broken ? -Math.PI / 2 + (gun.side ? .5 : -.5) : a);
-  g.translate(firing ? -rnd(0, 9) : gun.empty && !broken ? -len * .1 * Math.sin(Math.PI * gun.ammo / CFG.mag) : 0, 0); // rinculo, o arretra per la ricarica
+  g.translate(firing ? -rnd(0, 9) : gun.empty && !broken ? -len * .1 * Math.sin(Math.PI * gun.ammo / magSize()) : 0, 0); // rinculo, o arretra per la ricarica
   if (gun.side) g.scale(1, -1);
   // canna e manicotto forato
   g.fillStyle = steel(w * .25); g.fillRect(len * .9, -w * .25, len * .17, w * .5);
@@ -1469,7 +1486,7 @@ function drawGun(gun) {
   g.fillStyle = 'rgba(255,230,200,.12)'; g.fillRect(0, -w * .55, len * .6, w * .12); // riflesso sul metallo
   g.strokeStyle = '#0009'; g.lineWidth = 2; g.strokeRect(len * .24, -w * .62, len * .28, w * 1.05);
   for (let i = 0; i < 6; i++) disc(len * (.2 + i * .07), w * .72, 2.5, '#aeb8be');
-  for (let i = 0, n = Math.ceil(9 * gun.ammo / CFG.mag); i < n; i++) { // nastro munizioni: si accorcia con i colpi
+  for (let i = 0, n = Math.ceil(9 * gun.ammo / magSize()); i < n; i++) { // nastro munizioni: si accorcia con i colpi
     const x = len * (.44 - i * .045) - (firing ? (time * 300) % (len * .045) : 0), y = -w * (1.15 + i * i * .035);
     g.fillStyle = grad(x, 0, x + len * .03, 0, '#7a5a1e', '#f0cc72', '#7a5a1e');
     g.fillRect(x, y - w * .65, len * .03, w * .65);
@@ -1543,6 +1560,8 @@ function drawBonusHud() {
   if (perms.barrels) lv.push(`Canne ${perms.barrels}`);
   if (perms.armor) lv.push(`Corazza ${perms.armor}`);
   if (perms.mechanic) lv.push(`Meccanico ${perms.mechanic}`);
+  if (perms.magazine) lv.push(`Caricatore ${perms.magazine}`);
+  if (perms.reload) lv.push(`Ricarica ${perms.reload}`);
   if (perms.emergency === 1) lv.push('Emergenza pronta');
   if (lv.length) text(lv.join(' · '), W / 2, keys.length ? 74 : 54, 11, 'center', '#e8dcc0', 600);
   for (const n of notes) { // scritte dei bonus raccolti
@@ -1604,6 +1623,24 @@ const PERM_ICONS = {
     g.bezierCurveTo(18, 13, 11, 11, 9, 4); g.lineTo(-24, 4); g.arc(-24, 0, 4, Math.PI / 2, Math.PI * 1.5); g.closePath();
     g.fillStyle = grad(0, -11, 0, 11, ...STEEL); g.fill(); g.stroke();
   },
+  magazine() { // caricatore con le cartucce in vista
+    g.rotate(.16);
+    for (const x of [-9, 0, 9]) {
+      g.fillStyle = grad(x - 4, 0, x + 4, 0, '#8a6420', '#ffd98a', '#8a6420'); g.fillRect(x - 3.6, -20, 7.2, 12); g.strokeRect(x - 3.6, -20, 7.2, 12);
+      g.fillStyle = '#c9743f'; g.beginPath(); g.moveTo(x - 3.6, -20); g.quadraticCurveTo(x - 3, -28, x, -31); g.quadraticCurveTo(x + 3, -28, x + 3.6, -20); g.closePath(); g.fill(); g.stroke();
+    }
+    g.fillStyle = grad(-17, 0, 17, 0, ...STEEL); roundRect(-17, -12, 34, 40, 4); g.fill(); g.stroke();
+    g.fillStyle = '#1b2836'; for (const y of [-3, 6, 15]) { roundRect(-10, y, 20, 4, 2); g.fill(); }
+    g.fillStyle = grad(0, 24, 0, 32, '#8d9a63', '#4c5733'); roundRect(-20, 24, 40, 8, 2.5); g.fill(); g.stroke();
+  },
+  reload() { // freccia circolare attorno a una cartuccia
+    g.save(); g.lineCap = 'butt';
+    for (const [c, w] of [['#17222f', 10.5], ['#7fe0d4', 7]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, 23, -.75, 4.1); g.stroke(); }
+    g.restore();
+    g.save(); g.rotate(-.75); g.fillStyle = '#7fe0d4'; g.beginPath(); g.moveTo(12, 1); g.lineTo(34, 1); g.lineTo(23, -14); g.closePath(); g.fill(); g.stroke(); g.restore();
+    g.fillStyle = grad(-6, 0, 6, 0, '#8a6420', '#ffd98a', '#8a6420'); g.fillRect(-5.5, -4, 11, 17); g.strokeRect(-5.5, -4, 11, 17);
+    g.fillStyle = '#c9743f'; g.beginPath(); g.moveTo(-5.5, -4); g.quadraticCurveTo(-5, -12, 0, -16); g.quadraticCurveTo(5, -12, 5.5, -4); g.closePath(); g.fill(); g.stroke();
+  },
   emergency() { // cassetta degli attrezzi rossa con fulmine
     g.save(); g.strokeStyle = '#17222f'; g.lineWidth = 8; roundRect(-11, -25, 22, 16, 5); g.stroke();
     g.strokeStyle = '#b9c6d1'; g.lineWidth = 4.5; g.stroke(); g.restore();
@@ -1639,7 +1676,7 @@ function drawPick() {
     drawPermIcon(c.k, mid, c.y + 9 * f + icon / 2, icon);
     const y = wrapText(P.name, mid, c.y + icon + 29 * f, c.w * .9, 16 * f, '#fff4d6', 700);
     wrapText(P.desc, mid, y + 23 * f, c.w * .88, 13 * f, '#d9cfb8');
-    text(P.once ? 'Una volta sola' : `Livello ${perms[c.k]} → ${perms[c.k] + 1}`, mid, c.y + c.h - 13 * f, 12 * f, 'center', '#9ccc65', 600);
+    text(P.once ? 'Una volta sola' : `Livello ${perms[c.k] + 1} di ${CFG.permMax}`, mid, c.y + c.h - 13 * f, 12 * f, 'center', '#9ccc65', 600);
   }
   if (ready) text('Tocca una carta', W / 2, H * .92, 14);
 }
@@ -1651,7 +1688,7 @@ function drawHud(gun) {
     g.beginPath(); g.moveTo(x - 27 * k, y); g.lineTo(x - 9 * k, y); g.moveTo(x + 9 * k, y); g.lineTo(x + 27 * k, y);
     g.moveTo(x, y - 27 * k); g.lineTo(x, y - 9 * k); g.moveTo(x, y + 9 * k); g.lineTo(x, y + 27 * k); g.stroke();
     // Il cerchio del mirino mostra i colpi: si svuota sparando e si riempie ricaricando
-    const left = gun.ammo / CFG.mag, R = 18 * k, top = -Math.PI / 2;
+    const left = gun.ammo / magSize(), R = 18 * k, top = -Math.PI / 2;
     g.lineWidth = 3.5; g.strokeStyle = '#0006'; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
     g.lineWidth = 2.5; g.strokeStyle = on('rapid') ? TIMED.rapid.color : gun.empty ? '#fff' : left < .25 ? '#ff5a3c' : gun.side ? '#7fe0d4' : '#ffb04a';
     if (left > 0) { g.beginPath(); g.arc(x, y, R, top, top + Math.PI * 2 * left); g.stroke(); }

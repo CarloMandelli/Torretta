@@ -71,7 +71,7 @@ After about 90 seconds no more planes arrive. Once the sky is clear you get 5 se
 - **The bomb bay** in the middle drops bombs. Destroying it is optional, but makes the final phase safer.
 - **The core** is armoured until both turrets are gone. Then it opens up and attacks: destroy it to win.
 
-Defeating the boss takes you to the next level: working guns recover 30% of their health, the time of day changes, and planes and boss get tougher. They also wear new colours: there are five liveries, repeating from level 6. Score and upgrades carry over. Upgrades earned during the boss fight are offered after it.
+Defeating the boss takes you to the next level: working guns recover 30% of their health, the time of day changes, and planes and boss get tougher. They also wear new colours: there are five liveries, repeating from level 6. Score and upgrades carry over. A promotion follows.
 
 ### Best scores
 
@@ -95,14 +95,18 @@ Downed planes sometimes drop a **crate on a parachute**. Shoot it before it land
 Active bonuses are shown under the score with a bar showing the time left.
 
 ### Permanent upgrades (promotions)
-At **1,000, 2,500 and 5,000 points**, and then every 3,000 points, the game pauses and offers three upgrades. Tap one to keep it until the end of the game:
+Twice per level, **halfway through the waves and after the boss**, the game pauses and offers up to three upgrades. Tap one to keep it until the end of the game. Each can be taken up to three times, except Emergency repair:
 
-| Upgrade | Effect |
+| Upgrade | Effect per level |
 |---|---|
-| Improved barrels | +15% damage per level |
-| Armour | +20 maximum health to both guns per level |
-| Mechanic | Guns slowly repair themselves |
+| Improved barrels | +15% damage |
+| Armour | +20 maximum health to both guns |
+| Mechanic | A gun slowly repairs itself after 5 seconds without damage |
+| Large magazine | +25% rounds |
+| Fast reload | -15% reload time |
 | Emergency repair | Brings a destroyed gun back into action at 50% health (once per game) |
+
+When there is nothing left to choose, each boss defeated gives both guns 30% health instead, and brings a destroyed one back into action.
 
 ## Development
 
