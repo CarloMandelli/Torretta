@@ -70,7 +70,7 @@ After about 90 seconds no more planes arrive. Once the sky is clear you get 5 se
 - **The bomb bay** in the middle drops bombs. Destroying it is optional, but makes the final phase safer.
 - **The core** is armoured until both turrets are gone. Then it opens up and attacks: destroy it to win.
 
-Defeating the boss takes you to the next level: working guns recover 30% of their health, the time of day changes, and planes and boss get tougher. Score and upgrades carry over. Upgrades earned during the boss fight are offered after it.
+Defeating the boss takes you to the next level: working guns recover 30% of their health, the time of day changes, and planes and boss get tougher. They also wear new colours: there are five liveries, repeating from level 6. Score and upgrades carry over. Upgrades earned during the boss fight are offered after it.
 
 ### Best scores
 
