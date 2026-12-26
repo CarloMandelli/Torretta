@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.20';
+const VERSION = '1.0.21';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -237,6 +237,10 @@ const CFG = {
   // Boss: durata di arrivo e caduta, vita delle parti, secondi tra un attacco e l'altro
   bossArrive: 8, bossFall: 3.5, bossPoints: 2000, turretHp: 70, bayHp: 60, coreHp: 180,
   turretEvery: 3.4, bayEvery: 5, bayFury: 3.2, coreEvery: 1,
+  // Razzi: livello da cui compaiono, danno, vita, secondi di volo, secondi tra le salve, punti
+  rocketFrom: 2, rocket: 10, rocketHp: 1.6, rocketTime: 4, rocketEvery: 9, rocketPoints: 40,
+  // Caccia di scorta: livello da cui compaiono, secondi tra le uscite, quanti per volta (dal livello escortMoreFrom uno in più)
+  escortFrom: 3, escortEvery: 15, escorts: 2, escortMoreFrom: 6,
 };
 // Bonus a tempo: arrivano nelle casse col paracadute
 const TIMED = {
@@ -358,7 +362,7 @@ const alive = () => guns.filter(p => p.life > 0);
 // Tutti i suoni sono generati dal codice. Volumi da regolare a orecchio:
 const VOL = {
   master: .8, gun: .45, plane: .8, hit: .34, armor: .42, whistle: .17, pop: .3, popBomb: .45, damage: .6, damageBomb: .95,
-  alarm: .32, crate: .4, promo: .42, siren: .26, engine: .42, bossPart: .95, bossChain: .55, bossFinal: 1.15, reload: .4,
+  alarm: .32, crate: .4, promo: .42, siren: .26, engine: .42, bossPart: .95, bossChain: .55, bossFinal: 1.15, reload: .4, rocket: .5,
 };
 // Feature flag: true = il suono si sente, false = silenziato
 const SOUND_FLAGS = {
@@ -376,6 +380,7 @@ const SOUND_FLAGS = {
   engine: true,   // motori del dirigibile
   bossDown: true, // distruzione del boss e delle sue parti
   reload: true,   // ricarica delle mitragliatrici
+  rockets: true,  // lancio dei razzi del boss
 };
 const SOUND_KEY = 'torretta.audio';
 let soundOn = true, actx = null, master = null, gunLoop = null, planeBooms = null, hitTinks = null;
@@ -530,6 +535,7 @@ const BUILD = {
   confirm: ctx => tune(ctx, .7, [523, 784].map((f, i) => ({ at: i * .1, f, len: .5, harm: [1, .35, .12], fall: 8 }))),
   magOut: ctx => clackBuffer(ctx, .5, [[0, 620, .45], [.1, 330, .8], [.24, 240, 1]]), // scatto a vuoto, sgancio
   magIn: ctx => clackBuffer(ctx, .5, [[0, 260, 1], [.14, 430, .6], [.25, 350, .95]]), // innesto e otturatore
+  rocket: ctx => rocketBuffer(ctx),
   engine: ctx => engineBuffer(ctx),
   bossPart: ctx => boomBuffer(ctx, { dur: 2.8, bright: 2300, decay: 2.3, sub: 52, debris: 18, second: .1 }),
   bossChain: ctx => boomBuffer(ctx, { dur: 1.1, bright: 1900, decay: 5, sub: 66, debris: 5 }),
@@ -579,6 +585,11 @@ function armorBuffer(ctx) { // rimbalzo sordo: risonanze gravi, subito smorzate
   const f = rnd(215, 255), noise = lowNoise();
   return synth(ctx, .28, 1, (t, sr) => Math.min(1, t * 400) * (noise(700, sr) * 5 * Math.exp(-t * 55)
     + Math.sin(sweep(t, f * 1.25, f, 40)) * Math.exp(-t * 24) * .8 + Math.sin(2 * Math.PI * f * 1.87 * t) * Math.exp(-t * 38) * .4));
+}
+function rocketBuffer(ctx) { // lancio: soffio che si apre e si allontana
+  const noise = lowNoise(), rumble = lowNoise();
+  return synth(ctx, 1.6, 1.2, (t, sr) => Math.min(1, t / .05) * Math.exp(-t * 2.1)
+    * (noise(500 + 2300 * Math.exp(-Math.pow((t - .22) / .3, 2)), sr) * 2.6 + rumble(240, sr) * 4));
 }
 function clackBuffer(ctx, dur, hits) { // scatti metallici smorzati: [istante, tono, forza]
   const noise = lowNoise();
@@ -756,7 +767,7 @@ document.addEventListener('touchmove', e => e.preventDefault(), { passive: false
 
 const radius = o => o.crate ? 15 * H / 380 : o.bomber !== undefined
   ? (o.bomber ? 46 : 30) * (1.25 - o.z) * H / 380
-  : (o.bomb ? 7 + 24 * o.t : 3 + 12 * o.t) * H / 380;
+  : (o.bomb ? 7 + 24 * o.t : o.rocket ? 6 + 16 * o.t : 3 + 12 * o.t) * H / 380;
 function gunGeom(gun) {
   const bx = W * (gun.side ? .84 : .16), by = H * 1.25;
   const a = Math.atan2(gun.y * H - by, gun.x * W - bx), len = H * .58;
@@ -817,6 +828,11 @@ function shoot(x, y, bomb, gun, r) {
   part({ kind: 'flash', x: x * W, y: y * H, r, life: .1 });
   shots.push({ bomb, sx: x, sy: y, x, y, t: 0, dur: bomb ? 4.5 : 2.6, gun, hp: bomb ? 3 : 1.2 });
 }
+// Razzo: sale dal dorso del dirigibile, poi piomba sull'arma presa di mira
+function shootRocket(x, y, gun) {
+  part({ kind: 'flash', x: x * W, y: y * H, r: 22 * H / 380, life: .15 });
+  shots.push({ rocket: true, sx: x, sy: y, x, y, a: -Math.PI / 2, t: 0, dur: CFG.rocketTime, gun, hp: CFG.rocketHp, swing: (gun.side ? 1 : -1) * rnd(.05, .1) });
+}
 function dropCrate(x, y) {
   const keys = Object.keys(TIMED);
   crates.push({ crate: true, type: keys[Math.floor(Math.random() * keys.length)], x, y: Math.max(.08, y), hp: CFG.crateHp, t: 0 });
@@ -828,12 +844,13 @@ const bossR = () => Math.min(W * .27, H * .55) * boss.scale;
 function spawnBoss() {
   const k = 1 + (level - 1) * CFG.bossHpUp;
   const mk = (kind, side, px, py, r, hp, cool) => ({ kind, side, px, py, r, hp: hp * k, hp0: hp * k, cool, burst: 0, hit: 0 });
-  boss = { t: 0, x: .73, y: .46, scale: .06, rot: 0, yaw: Math.PI / 2, dist: 15, ready: false, next: 0, parts: [
+  boss = { t: 0, x: .73, y: .46, scale: .06, rot: 0, yaw: Math.PI / 2, dist: 15, ready: false, next: 0, rocketCool: 3.5, escortCool: 6, parts: [
     mk('turret', 0, -.56, .31, .13, CFG.turretHp, 1.2), mk('turret', 1, .56, .31, .13, CFG.turretHp, 2.4),
     mk('bay', 0, 0, .36, .13, CFG.bayHp, 3.5), mk('core', 0, 0, -.01, .16, CFG.coreHp, 1.2)] };
 }
 const coreOpen = () => !boss.parts.some(q => q.kind === 'turret' && q.hp > 0);
 const canHit = q => boss.ready && q.hp > 0 && (q.kind !== 'core' || coreOpen());
+const TUBES = [-.36, .36], hasRockets = () => level >= CFG.rocketFrom; // lanciarazzi sul dorso
 const partPos = q => ({ x: boss.x + q.px * bossR() / W, y: boss.y + q.py * bossR() / H });
 // Parte vulnerabile più vicina al mirino, se ce n'è una a tiro
 function bossTarget(gun, pad) {
@@ -858,6 +875,7 @@ function damageBoss(q, dmg) {
   play('bossDown', 'bossPart', VOL.bossPart, panAt(c.x));
   if (q.kind === 'core') { // sconfitto: spariscono anche i colpi ancora in volo
     phase = 'fall'; boss.t = 0; boss.next = 0; boss.ready = false; shots = [];
+    planes.filter(p => p.hp > 0).forEach(killPlane); // la scorta cade insieme al dirigibile
     addScore(CFG.bossPoints); note('Boss abbattuto!', '#ffd166', .5, .6);
   } else if (q.kind === 'turret') {
     dropCrate(c.x, c.y);
@@ -900,6 +918,23 @@ function updateBoss(dt) {
   }
   b.x = .5 + .15 * Math.sin(b.t * .38); b.y = b.y0 = .36 + .015 * Math.sin(b.t * .9); b.rot = .022 * Math.sin(b.t * .7);
   const fury = coreOpen(), rate = 1 + (level - 1) * CFG.bossFireUp, R = bossR(), t = alive();
+  if (hasRockets() && t.length && (b.rocketCool -= dt) <= 0) { // un razzo per ogni arma in funzione
+    b.rocketCool = CFG.rocketEvery / rate;
+    if (!b.rockets) { b.rockets = true; note('Razzi in arrivo!', '#ff8a5c', .5, .62); }
+    for (const gun of t) shootRocket(b.x + TUBES[gun.side] * R / W, b.y - .33 * R / H, gun);
+    play('rockets', 'rocket', VOL.rocket, panAt(b.x));
+  }
+  if (level >= CFG.escortFrom && (b.escortCool -= dt) <= 0) {
+    b.escortCool = CFG.escortEvery;
+    if (!planes.length) { // una nuova uscita solo quando il cielo è libero
+      if (!b.escorted) { b.escorted = true; note('Caccia di scorta!', '#ff8a5c', .5, .62); }
+      const n = CFG.escorts + (level >= CFG.escortMoreFrom ? 1 : 0), hp = 7 * (1 + (level - 1) * CFG.planeHpUp);
+      for (let i = 0; i < n; i++) { // sbucano da dietro lo scafo, sui due lati
+        const d = i % 2 ? 1 : -1;
+        planes.push({ bomber: false, x: b.x + d * rnd(.5, .8) * R / W, y: b.y - rnd(.05, .2) * R / H, vx: d * rnd(.07, .12), z: 1, hp, hp0: hp, cool: rnd(2, 3) });
+      }
+    }
+  }
   for (const q of b.parts) {
     q.hit = Math.max(0, q.hit - dt);
     const c = partPos(q);
@@ -954,9 +989,17 @@ function update(dt) {
     const tx = s.gun.side ? .8 : .2, k = s.t * s.t;
     s.x = s.sx + (tx - s.sx) * k;
     s.y = s.sy + (.82 - s.sy) * k;
+    if (s.rocket) { // prima sale allargandosi, poi scende puntando il bersaglio
+      const px = s.px ?? s.sx, py = s.py ?? s.sy, up = Math.sin(Math.PI * Math.min(1, s.t * 1.25));
+      s.x += s.swing * up; s.y = Math.max(.1, s.y - .14 * up);
+      if (dt) s.a = Math.atan2((s.y - py) * H, (s.x - px) * W);
+      s.px = s.x; s.py = s.y;
+      if (Math.random() < dt * 40) part({ kind: 'smoke', x: s.x * W - Math.cos(s.a) * radius(s) * 1.6, y: s.y * H - Math.sin(s.a) * radius(s) * 1.6, r: radius(s) * .45, grow: 14 * u, life: 1, a: .45 });
+    }
+    const heavy = s.bomb || s.rocket;
     if (s.bomb && Math.random() < dt * 25)
       part({ kind: 'smoke', x: s.x * W, y: s.y * H, r: radius(s) * .4, grow: 12 * u, life: .8, a: .3 });
-    if (on('shield') && !s.bomb && inDome(s)) { // lo scudo ferma i proiettili
+    if (on('shield') && !heavy && inDome(s)) { // lo scudo ferma i proiettili
       s.hp = 0;
       for (let i = 0; i < 6; i++) {
         const a = rnd(3.4, 6), v = rnd(60, 160) * u;
@@ -966,11 +1009,11 @@ function update(dt) {
     }
     if (s.t >= 1) {
       const half = on('shield') ? .5 : 1;
-      s.hp = 0; damageGun(s.gun, (s.bomb ? CFG.bomb : CFG.bullet) * half);
-      s.gun.flash = .3; boom(s.x, s.y, (s.bomb ? 55 : 22) * u * (half < 1 ? .7 : 1), { dust: true, debris: s.bomb ? 7 : 2 });
-      play('damage', s.bomb ? 'damageBomb' : 'damage', (s.bomb ? VOL.damageBomb : VOL.damage) * (half < 1 ? .7 : 1), panGun(s.gun.side));
-      shake = Math.max(shake, s.bomb ? 14 * half : 5);
-      if (navigator.vibrate) navigator.vibrate(s.bomb ? 120 : 40);
+      s.hp = 0; damageGun(s.gun, (s.bomb ? CFG.bomb : s.rocket ? CFG.rocket : CFG.bullet) * half);
+      s.gun.flash = .3; boom(s.x, s.y, (s.bomb ? 55 : s.rocket ? 42 : 22) * u * (half < 1 ? .7 : 1), { dust: true, debris: heavy ? 7 : 2 });
+      play('damage', heavy ? 'damageBomb' : 'damage', (heavy ? VOL.damageBomb : VOL.damage) * (half < 1 ? .7 : 1), panGun(s.gun.side));
+      shake = Math.max(shake, heavy ? 14 * half : 5);
+      if (navigator.vibrate) navigator.vibrate(heavy ? 120 : 40);
     }
   }
   for (const k in timed) if ((timed[k] -= dt) <= 0) delete timed[k];
@@ -986,7 +1029,7 @@ function update(dt) {
     part({ kind: 'dark', x: fx * W, y: fy * H, r: 14 * u, grow: 22 * u, life: 2.2, a: .9 });
     if ((p.hp -= CFG.flakDmg) <= 0) killPlane(p);
   }
-  if (on('flak') && phase === 'boss' && boss.ready && (flakCool -= dt) <= 0) {
+  if (on('flak') && phase === 'boss' && boss.ready && !planes.length && (flakCool -= dt) <= 0) {
     flakCool = CFG.flakEvery;
     const open = boss.parts.filter(canHit), q = open[Math.floor(Math.random() * open.length)], c = partPos(q);
     boom(c.x, c.y, 16 * u); damageBoss(q, CFG.flakDmg);
@@ -1035,7 +1078,11 @@ function update(dt) {
     if ((hit.hp -= dps * dt) <= 0) {
       if (hit.crate) openCrate(hit);
       else if (hit.bomber !== undefined) killPlane(hit);
-      else { addScore(20); boom(hit.x, hit.y, 14 * u); play('shotDown', hit.bomb ? 'popBomb' : 'pop', hit.bomb ? VOL.popBomb : VOL.pop, panAt(hit.x)); }
+      else {
+        const big = hit.bomb || hit.rocket;
+        addScore(hit.rocket ? CFG.rocketPoints : 20); boom(hit.x, hit.y, (hit.rocket ? 20 : 14) * u);
+        play('shotDown', big ? 'popBomb' : 'pop', big ? VOL.popBomb : VOL.pop, panAt(hit.x));
+      }
     }
   }
   for (const w of wrecks) { // relitti in fiamme che precipitano
@@ -1228,7 +1275,7 @@ function drawPlane(p) {
 // Scafo del dirigibile: disegnato una volta sola per dimensione dello schermo
 let hullImg = null, hullKey = '';
 function bossHull(R) {
-  const key = [W, H, DPR, liveryId()].join();
+  const key = [W, H, DPR, liveryId(), hasRockets()].join();
   if (key === hullKey) return hullImg;
   hullKey = key;
   const main = g; let c; [c, g] = layer(R * 2.4, R * 1.4); g.translate(R * 1.2, R * .7);
@@ -1240,6 +1287,10 @@ function bossHull(R) {
   poly(fin, [[-R * .66, R * .17], [-R * .88, R * .38], [-R * 1.06, R * .38], [-R * .98, R * .02]]);
   for (const x of [-.56, 0, .56]) { g.fillStyle = '#23262e'; g.fillRect(R * (x - .06), R * .16, R * .12, R * .14); } // attacchi delle parti
   g.fillStyle = grad(0, R * .22, 0, R * .34, B('#5b606c'), B('#24272f')); roundRect(-R * .74, R * .235, R * 1.48, R * .06, R * .02); g.fill(); // passerella
+  if (hasRockets()) for (const x of TUBES) { // lanciarazzi sul dorso
+    g.fillStyle = grad(0, -R * .36, 0, -R * .22, '#7a7f8a', '#23262e'); roundRect(R * (x - .085), -R * .345, R * .17, R * .12, R * .015); g.fill();
+    for (const d of [-.05, 0, .05]) { oval(R * (x + d), -R * .345, R * .02, R * .012, '#0d0f13'); poly('#cf4a3e', [[R * (x + d - .013), -R * .345], [R * (x + d), -R * .375], [R * (x + d + .013), -R * .345]]); }
+  }
   env(); g.fillStyle = grad(0, -R * .31, 0, R * .27, B('#c3c6cc'), B('#8b909c'), B('#4e535f'), B('#1f222a')); g.fill();
   g.save(); g.clip();
   for (const k of [-.19, -.08, .06, .17]) { // corsi longitudinali
@@ -1317,6 +1368,11 @@ function bossArt3D(R, yaw) {
     const y = v < 0 ? [-.2, -.46, -.02] : [.17, .38, .02];
     for (const z of [-.014, .014]) poly(v < 0 ? B('#6c727f') : B('#2c303a'), [P(-.62, y[0], z), P(-.86, y[1], z), P(-1.07, y[1], z), P(-.98, y[2], z)]);
     const [x0, y0] = P(-.95, y[1]), [, y1] = P(-.95, y[2]); line(x0, y0, x0, y1, B('#6c727f'), R * .03);
+  }
+  if (hasRockets()) for (const x of TUBES) { // lanciarazzi sul dorso
+    const [px, py] = P(x, -.285), k = f(x), w = k * (.05 + .035 * c);
+    g.fillStyle = grad(0, py - k * .06, 0, py + k * .06, '#7a7f8a', '#23262e'); g.fillRect(px - w, py - k * .06, w * 2, k * .12);
+    for (const d of [-.55, 0, .55]) poly('#cf4a3e', [[px + d * w - k * .013, py - k * .06], [px + d * w, py - k * .09], [px + d * w + k * .013, py - k * .06]]);
   }
   let prev = null;
   RINGS.forEach(([a, rad0], i) => {
@@ -1427,7 +1483,17 @@ function drawBossHud() {
 function drawShot(s) {
   const r = radius(s), x = s.x * W, y = s.y * H;
   const a = Math.atan2((.82 - s.sy) * H, ((s.gun.side ? .8 : .2) - s.sx) * W);
-  if (s.bomb) {
+  if (s.rocket) {
+    spr(SPR.glow, x - Math.cos(s.a) * r * 1.7, y - Math.sin(s.a) * r * 1.7, r * 1.9, .75);
+    g.save(); g.translate(x, y); g.rotate(s.a);
+    const f = r * rnd(1.6, 2.5); // fiamma del motore
+    poly(grad(-r * 1.2, 0, -r * 1.2 - f, 0, '#fff3c4', '#ffab3d', '#ff5a1e00'), [[-r * 1.2, -r * .28], [-r * 1.2 - f, 0], [-r * 1.2, r * .28]]);
+    for (const k of [-1, 1]) poly('#7d2a2a', [[-r * .6, k * r * .25], [-r * 1.4, k * r * .75], [-r * 1.25, k * r * .2]]); // alette
+    g.fillStyle = grad(0, -r * .34, 0, r * .34, '#f2efe6', '#a9aba6', '#4b4e50'); g.fillRect(-r * 1.25, -r * .34, r * 1.9, r * .68);
+    g.fillStyle = '#cf4a3e'; g.beginPath(); g.moveTo(r * .65, -r * .34); g.quadraticCurveTo(r * 1.2, -r * .25, r * 1.45, 0); g.quadraticCurveTo(r * 1.2, r * .25, r * .65, r * .34); g.fill();
+    g.fillRect(-r * .5, -r * .34, r * .22, r * .68);
+    g.restore();
+  } else if (s.bomb) {
     g.save(); g.translate(x, y); g.rotate(a);
     poly('#2a2e26', [[-r * .7, 0], [-r * 1.6, -r * .7], [-r * 1.3, 0], [-r * 1.6, r * .7]]);
     oval(0, 0, r * 1.15, r * .6, grad(0, -r * .6, 0, r * .6, '#8d9482', '#30362a', '#0d0f0b'));
@@ -1724,8 +1790,9 @@ function draw() {
   g.save();
   if (shake > 0) g.translate(rnd(-shake, shake), rnd(-shake, shake));
   drawSky();
-  [...wrecks, ...planes].sort((a, b) => b.z - a.z).forEach(drawPlane);
-  if (boss) drawBoss();
+  const flying = [...wrecks, ...planes].sort((a, b) => b.z - a.z), behind = p => boss && p.z > .8;
+  flying.filter(p => !boss || behind(p)).forEach(drawPlane);
+  if (boss) { drawBoss(); flying.filter(p => !behind(p)).forEach(drawPlane); } // la scorta sbuca da dietro, poi passa davanti
   crates.forEach(drawCrate);
   shots.forEach(drawShot);
   drawParts(false);

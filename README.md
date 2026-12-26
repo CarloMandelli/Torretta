@@ -58,10 +58,11 @@ Besides guns, hits and explosions, some sounds warn you: bombs whistle on the si
 | Fighter (flies towards you, shoots bullets) | 100 |
 | Bomber (crosses the sky, drops bombs) | 300 |
 | Bullet or bomb shot down | 20 |
+| Rocket shot down (from level 2) | 40 |
 | Bonus crate opened | 50 |
 | Boss defeated | 2,000 |
 
-Bombs deal much more damage than bullets, so shoot them down first.
+Bombs, and then rockets, deal much more damage than bullets, so shoot them down first. The shield only halves their damage.
 
 ### Levels and the boss
 
@@ -70,6 +71,8 @@ After about 90 seconds no more planes arrive. Once the sky is clear you get 5 se
 - **Two turrets** fire bursts, each at the gun on its side. Destroying one drops a bonus crate.
 - **The bomb bay** in the middle drops bombs. Destroying it is optional, but makes the final phase safer.
 - **The core** is armoured until both turrets are gone. Then it opens up and attacks: destroy it to win.
+- **From level 2, rockets** rise from the airship's back, then dive at each working gun. You can shoot them down in flight.
+- **From level 3, escort fighters** come out from behind the airship, two at a time (three from level 6). They go down with the airship when it is defeated.
 
 Defeating the boss takes you to the next level: working guns recover 30% of their health, the time of day changes, and planes and boss get tougher. They also wear new colours: there are five liveries, repeating from level 6. Score and upgrades carry over. A promotion follows.
 
