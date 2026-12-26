@@ -42,6 +42,7 @@ Then open `http://<your-computer-ip>:8000/Torretta.html` on the phone.
 - **Hold the phone in landscape.** Each half of the screen controls one machine gun.
 - **Touch and drag** with a thumb to move that gun's crosshair. The gun **fires as long as your thumb stays on the screen**.
 - The target under the crosshair takes damage. Incoming threats (bullets and bombs) are hit first.
+- **Each gun has its own magazine**: 72 rounds, about 6 seconds of continuous fire. The ring around the crosshair shows the rounds left. Lift your thumb to reload gradually, and fire again whenever you like. If you empty the magazine, the gun can't fire until a full reload is done (2 seconds), but you can still aim.
 - Each gun has its own health bar. A destroyed gun is out of action. The game ends when both are destroyed.
 
 ### Sound
@@ -85,7 +86,7 @@ Downed planes sometimes drop a **crate on a parachute**. Shoot it before it land
 
 | Bonus | Colour | Effect |
 |---|---|---|
-| Rapid fire | orange | Double damage |
+| Rapid fire | orange | Double damage, refills the magazines and uses no rounds |
 | Wide sight | yellow | Larger hit area |
 | Shield | light blue | A dome stops bullets; bombs deal half damage |
 | Double points | green | All points are doubled |

@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.17';
+const VERSION = '1.0.18';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -225,6 +225,8 @@ const CFG = {
   life: 100, bullet: 7, bomb: 22, dps: 10, aim: 1.8, hitPad: 14,
   bonusTime: 10, crateFighter: .12, crateBomber: .35, crateHp: 1.2,
   widePad: 36, flakEvery: .7, flakDmg: 8,
+  // Caricatore: colpi, colpi al secondo, secondi per una ricarica completa, attesa dopo aver alzato il pollice
+  mag: 72, fireRate: 12, reload: 2, reloadWait: .25,
   barrels: .15, armor: 20, mechanic: .5, emergency: .5,
   // Livelli: durata delle ondate, tregua prima del boss, vita recuperata e aumento di difficoltà per livello
   waveTime: 90, calm: 5, levelHeal: .3, planeHpUp: .2, bossHpUp: .4, bossFireUp: .15,
@@ -253,12 +255,31 @@ let level, levelTime, phase, calm, boss;
 let timed, perms, nextGoal, choices, pickAt = 0, flakCool = 0;
 
 function reset() {
-  guns = [0, 1].map(i => ({ side: i, x: i ? .68 : .32, y: .42, life: CFG.life, max: CFG.life, touch: null, flash: 0 }));
+  guns = [0, 1].map(i => ({ side: i, x: i ? .68 : .32, y: .42, life: CFG.life, max: CFG.life, touch: null, flash: 0, ammo: CFG.mag, empty: false, idle: 0, cue: false }));
   planes = []; shots = []; wrecks = []; parts = []; crates = []; notes = []; score = 0; time = 0; spawn = 1;
   timed = {}; perms = { barrels: 0, armor: 0, mechanic: 0, emergency: 0 }; nextGoal = 1000; flakCool = 0;
   level = 1; levelTime = 0; phase = 'waves'; calm = 0; boss = null; setTheme(0, false);
 }
 const on = k => timed[k] > 0;
+const isFiring = gun => !!gun.touch && gun.life > 0 && !gun.empty;
+function fillMag(gun) { gun.ammo = CFG.mag; gun.empty = gun.cue = false; }
+// Col pollice alzato i colpi tornano un po' alla volta; a caricatore vuoto (empty) non si spara fino alla ricarica completa
+function updateMag(gun, dt) {
+  if (gun.life <= 0) return;
+  if (isFiring(gun)) {
+    gun.idle = 0;
+    if (on('rapid')) return; // il fuoco rapido non consuma colpi
+    gun.ammo -= CFG.fireRate * dt;
+    if (gun.ammo < CFG.mag * .7) gun.cue = true; // sotto questa soglia la ricarica si fa sentire
+    if (gun.ammo <= 0) { gun.ammo = 0; gun.empty = true; play('reload', 'magOut', VOL.reload, panGun(gun.side)); }
+    return;
+  }
+  gun.idle += dt;
+  if (gun.ammo >= CFG.mag || !gun.empty && gun.idle < CFG.reloadWait) return;
+  gun.ammo += CFG.mag / CFG.reload * dt;
+  if (gun.cue && gun.ammo > CFG.mag * .85) { gun.cue = false; play('reload', 'magIn', VOL.reload, panGun(gun.side)); }
+  if (gun.ammo >= CFG.mag) fillMag(gun);
+}
 const goalAfter = v => v < 1000 ? 1000 : v < 2500 ? 2500 : v < 5000 ? 5000 : v + 3000;
 function note(txt, color, x = .5, y = .45) { notes.push({ txt, color, x, y, t: 0 }); }
 function addScore(v) { score += on('double') ? v * 2 : v; }
@@ -280,14 +301,14 @@ function applyPerm(k) {
   if (k === 'armor') guns.forEach(p => { p.max += CFG.armor; if (p.life > 0) p.life += CFG.armor; });
   if (k === 'emergency') { // ripara subito se c'è già un'arma distrutta, altrimenti resta di riserva
     const dead = guns.find(p => p.life <= 0);
-    if (dead) { dead.life = dead.max * CFG.emergency; perms.emergency = 2; }
+    if (dead) { dead.life = dead.max * CFG.emergency; perms.emergency = 2; fillMag(dead); }
   }
   note(PERMS[k].name + '!', '#fff4d6'); playTune('promo', 'confirm', VOL.promo);
 }
 function damageGun(gun, dmg) {
   gun.life = Math.max(0, gun.life - dmg);
   if (gun.life <= 0 && perms.emergency === 1) { // riparazione d'emergenza automatica
-    gun.life = gun.max * CFG.emergency; perms.emergency = 2;
+    gun.life = gun.max * CFG.emergency; perms.emergency = 2; fillMag(gun);
     note("Riparazione d'emergenza!", '#9ccc65', gun.side ? .75 : .25, .6);
   }
 }
@@ -322,7 +343,7 @@ const alive = () => guns.filter(p => p.life > 0);
 // Tutti i suoni sono generati dal codice. Volumi da regolare a orecchio:
 const VOL = {
   master: .8, gun: .45, plane: .8, hit: .34, armor: .42, whistle: .17, pop: .3, popBomb: .45, damage: .6, damageBomb: .95,
-  alarm: .32, crate: .4, promo: .42, siren: .26, engine: .42, bossPart: .95, bossChain: .55, bossFinal: 1.15,
+  alarm: .32, crate: .4, promo: .42, siren: .26, engine: .42, bossPart: .95, bossChain: .55, bossFinal: 1.15, reload: .4,
 };
 // Feature flag: true = il suono si sente, false = silenziato
 const SOUND_FLAGS = {
@@ -339,6 +360,7 @@ const SOUND_FLAGS = {
   siren: true,    // sirena di avviso del boss
   engine: true,   // motori del dirigibile
   bossDown: true, // distruzione del boss e delle sue parti
+  reload: true,   // ricarica delle mitragliatrici
 };
 const SOUND_KEY = 'torretta.audio';
 let soundOn = true, actx = null, master = null, gunLoop = null, planeBooms = null, hitTinks = null;
@@ -491,6 +513,8 @@ const BUILD = {
   fanfare: ctx => tune(ctx, 1.5, [[0, 392, .11], [.14, 392, .11], [.28, 392, .11], [.42, 523, .95], [.42, 659, .95], [.42, 784, .95]]
     .map(([at, f, len]) => ({ at, f, len, harm: [1, .6, .42, .24, .13, .07], fall: 1.4 }))),
   confirm: ctx => tune(ctx, .7, [523, 784].map((f, i) => ({ at: i * .1, f, len: .5, harm: [1, .35, .12], fall: 8 }))),
+  magOut: ctx => clackBuffer(ctx, .5, [[0, 620, .45], [.1, 330, .8], [.24, 240, 1]]), // scatto a vuoto, sgancio
+  magIn: ctx => clackBuffer(ctx, .5, [[0, 260, 1], [.14, 430, .6], [.25, 350, .95]]), // innesto e otturatore
   engine: ctx => engineBuffer(ctx),
   bossPart: ctx => boomBuffer(ctx, { dur: 2.8, bright: 2300, decay: 2.3, sub: 52, debris: 18, second: .1 }),
   bossChain: ctx => boomBuffer(ctx, { dur: 1.1, bright: 1900, decay: 5, sub: 66, debris: 5 }),
@@ -540,6 +564,17 @@ function armorBuffer(ctx) { // rimbalzo sordo: risonanze gravi, subito smorzate
   const f = rnd(215, 255), noise = lowNoise();
   return synth(ctx, .28, 1, (t, sr) => Math.min(1, t * 400) * (noise(700, sr) * 5 * Math.exp(-t * 55)
     + Math.sin(sweep(t, f * 1.25, f, 40)) * Math.exp(-t * 24) * .8 + Math.sin(2 * Math.PI * f * 1.87 * t) * Math.exp(-t * 38) * .4));
+}
+function clackBuffer(ctx, dur, hits) { // scatti metallici smorzati: [istante, tono, forza]
+  const noise = lowNoise();
+  return synth(ctx, dur, 1, (t, sr) => {
+    const n = noise(1700, sr); let v = 0;
+    for (const [at, f, a] of hits) {
+      const q = t - at;
+      if (q > 0) v += a * Math.min(1, q * 500) * (n * 3 * Math.exp(-q * 70) + Math.sin(2 * Math.PI * f * q) * Math.exp(-q * 45) * .6 + Math.sin(2 * Math.PI * f * 2.37 * q) * Math.exp(-q * 65) * .25);
+    }
+    return v;
+  });
 }
 function popBuffer(ctx, bomb) { // scoppio piccolo e secco
   const k = bomb ? 11 : 24, noise = lowNoise(), f = rnd(.92, 1.08) * (bomb ? 95 : 150);
@@ -628,7 +663,7 @@ function updateAlarm() {
 function updateAudio() {
   if (!actx) return;
   guns.forEach((p, i) => {
-    const firing = canPlay('guns') && state === 'play' && H <= W && !!p.touch && p.life > 0;
+    const firing = canPlay('guns') && state === 'play' && H <= W && isFiring(p);
     if (firing && !gunVoice[i]) startGun(i);
     else if (!firing && gunVoice[i]) stopGun(i);
     if (gunVoice[i]) gunVoice[i].src.playbackRate.value = (i ? .95 : 1) * (on('rapid') ? 1.25 : 1);
@@ -947,12 +982,13 @@ function update(dt) {
   for (const gun of guns) {
     gun.flash = Math.max(0, gun.flash - dt);
     if (gun.life <= 0) gun.touch = null;
+    updateMag(gun, dt);
     const m = gunGeom(gun);
     if (gun.life < 40 && Math.random() < dt * (gun.life <= 0 ? 18 : 9)) { // fumo dai danni
       const x = m.bx + Math.cos(m.a) * m.len * .5, y = m.by + Math.sin(m.a) * m.len * .5;
       part({ kind: 'dark', x, y: Math.min(y, H * .95), r: 10 * u, grow: 30 * u, life: 2, vx: 12 * u, vy: -45 * u, a: .7 });
     }
-    if (!gun.touch) continue;
+    if (!isFiring(gun)) continue;
     if (Math.random() < dt * 14) // fumo di sparo dalla volata
       part({ kind: 'smoke', x: m.mx, y: m.my, r: 5 * u, grow: 28 * u, life: .9, a: .35,
         vx: Math.cos(m.a) * 40 * u + 10 * u, vy: Math.sin(m.a) * 40 * u - 10 * u, drag: 1 });
@@ -1016,6 +1052,7 @@ function killPlane(p) {
 }
 function openCrate(c) {
   const b = TIMED[c.type], u = H / 380;
+  if (c.type === 'rapid') guns.forEach(p => { if (p.life > 0) fillMag(p); });
   timed[c.type] = CFG.bonusTime; addScore(50); playTune('crate', 'crate', VOL.crate, panAt(c.x));
   part({ kind: 'flash', x: c.x * W, y: c.y * H, r: 40 * u, life: .3 });
   for (let i = 0; i < 6; i++)
@@ -1415,10 +1452,10 @@ function drawParts(additive) {
 }
 
 function drawGun(gun) {
-  const { bx, by, a, len, w } = gunGeom(gun), broken = gun.life <= 0, firing = !!gun.touch;
+  const { bx, by, a, len, w } = gunGeom(gun), broken = gun.life <= 0, firing = isFiring(gun);
   const steel = (h, hi = '#8c979e') => grad(0, -h, 0, h, '#252b30', hi, '#414a51', '#121518');
   g.save(); g.translate(bx, by); g.rotate(broken ? -Math.PI / 2 + (gun.side ? .5 : -.5) : a);
-  g.translate(firing ? -rnd(0, 9) : 0, 0);
+  g.translate(firing ? -rnd(0, 9) : gun.empty && !broken ? -len * .1 * Math.sin(Math.PI * gun.ammo / CFG.mag) : 0, 0); // rinculo, o arretra per la ricarica
   if (gun.side) g.scale(1, -1);
   // canna e manicotto forato
   g.fillStyle = steel(w * .25); g.fillRect(len * .9, -w * .25, len * .17, w * .5);
@@ -1432,7 +1469,7 @@ function drawGun(gun) {
   g.fillStyle = 'rgba(255,230,200,.12)'; g.fillRect(0, -w * .55, len * .6, w * .12); // riflesso sul metallo
   g.strokeStyle = '#0009'; g.lineWidth = 2; g.strokeRect(len * .24, -w * .62, len * .28, w * 1.05);
   for (let i = 0; i < 6; i++) disc(len * (.2 + i * .07), w * .72, 2.5, '#aeb8be');
-  for (let i = 0; i < 9; i++) { // nastro munizioni
+  for (let i = 0, n = Math.ceil(9 * gun.ammo / CFG.mag); i < n; i++) { // nastro munizioni: si accorcia con i colpi
     const x = len * (.44 - i * .045) - (firing ? (time * 300) % (len * .045) : 0), y = -w * (1.15 + i * i * .035);
     g.fillStyle = grad(x, 0, x + len * .03, 0, '#7a5a1e', '#f0cc72', '#7a5a1e');
     g.fillRect(x, y - w * .65, len * .03, w * .65);
@@ -1614,6 +1651,12 @@ function drawHud(gun) {
     g.beginPath(); g.arc(x, y, 18 * k, 0, 7);
     g.moveTo(x - 27 * k, y); g.lineTo(x - 9 * k, y); g.moveTo(x + 9 * k, y); g.lineTo(x + 27 * k, y);
     g.moveTo(x, y - 27 * k); g.lineTo(x, y - 9 * k); g.moveTo(x, y + 9 * k); g.lineTo(x, y + 27 * k); g.stroke();
+    // Anello dei colpi: si svuota sparando e si riempie ricaricando
+    const left = gun.ammo / CFG.mag, R = 33 * k, top = -Math.PI / 2;
+    g.lineWidth = 6; g.strokeStyle = '#0007'; g.beginPath(); g.arc(x, y, R, 0, 7); g.stroke();
+    g.lineWidth = 4; g.strokeStyle = on('rapid') ? TIMED.rapid.color : gun.empty ? '#ffffffb0' : left < .25 ? '#ff5a3c' : gun.side ? '#7fe0d4' : '#ffb04a';
+    if (left > 0) { g.beginPath(); g.arc(x, y, R, top, top + Math.PI * 2 * left); g.stroke(); }
+    if (gun.empty) text('Ricarica', x, y + R + 16, 12);
   }
   const bw = W * .22, hx = gun.side ? W * .93 - bw : W * .07;
   g.fillStyle = '#0006'; g.fillRect(hx, 16, bw, 10);
@@ -1671,6 +1714,7 @@ function draw() {
     text('Torretta', W / 2, H * .36, 34);
     text(`v${VERSION}`, W / 2, H * .36 + 24, 13);
     text('Un pollice per lato: trascina per mirare e sparare', W / 2, H * .53, 16);
+    text('Alza il pollice per ricaricare', W / 2, H * .53 + 22, 14, 'center', '#d9cfb8', 600);
     text('Tocca per iniziare', W / 2, H * .7, 18);
     if (iosHint) text('Schermo intero: Condividi → Aggiungi alla schermata Home', W / 2, H * .85, 13);
   }
