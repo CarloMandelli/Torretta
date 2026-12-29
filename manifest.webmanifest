@@ -1,7 +1,7 @@
 {
   "name": "Torretta",
   "short_name": "Torretta",
-  "start_url": "Torretta.html",
+  "start_url": "index.html",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#24384f",

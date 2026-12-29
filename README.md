@@ -6,7 +6,7 @@ The whole game is a single HTML file with no dependencies and no build step.
 
 ## Play online
 
-Open **https://carlomandelli.github.io/Torretta/Torretta.html** on your phone and rotate it to landscape.
+Open **https://carlomandelli.github.io/Torretta/index.html** on your phone and rotate it to landscape.
 
 The version number is shown under the title on the start screen. If you don't see the latest version, reload the page (GitHub Pages and the browser may cache it for a few minutes).
 
@@ -29,13 +29,13 @@ git clone https://github.com/CarloMandelli/Torretta.git
 cd Torretta
 ```
 
-Open `Torretta.html` in a browser. To try it on a phone on the same network, serve the folder:
+Open `index.html` in a browser. To try it on a phone on the same network, serve the folder:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Then open `http://<your-computer-ip>:8000/Torretta.html` on the phone.
+Then open `http://<your-computer-ip>:8000/index.html` on the phone.
 
 ## How to play
 
@@ -116,9 +116,9 @@ When there is nothing left to choose, each boss defeated gives both guns 30% hea
 ## Development
 
 - Sounds can be switched on and off one by one with the `SOUND_FLAGS` object. Volumes are in `VOL`.
-- Everything lives in `Torretta.html`. Game balance values are in the `CFG` object near the top of the script.
+- Everything lives in `index.html`. Game balance values are in the `CFG` object near the top of the script.
 - `manifest.webmanifest` makes the game open full screen in landscape when launched from the home screen.
-- The version number (`const VERSION` in `Torretta.html`) is increased automatically on every commit by the `.githooks/pre-commit` hook. Enable it once per clone:
+- The version number (`const VERSION` in `index.html`) is increased automatically on every commit by the `.githooks/pre-commit` hook. Enable it once per clone:
 
   ```sh
   git config core.hooksPath .githooks
