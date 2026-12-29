@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": ["Bash(git *)", "Bash(gh auth status)", "Bash(gh project *)", "Bash(gh run *)"],
+    "deny": ["Bash(git push --force *)", "Bash(git push -f *)"]
+  }
+}

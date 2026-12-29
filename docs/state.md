@@ -3,7 +3,7 @@
 Aggiornato al 2026-12-29.
 
 ## Fase
-Gioco pubblicato, in evoluzione a schede. Versione **1.0.27**. Ultima tag: `v1.0.5`.
+Gioco pubblicato, in evoluzione a schede. Versione **1.0.28**. Ultima tag: `v1.0.5`.
 
 ## Board
 https://github.com/users/CarloMandelli/projects/1 (privata). Le schede sono bozze, non issue.

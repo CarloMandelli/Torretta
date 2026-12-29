@@ -33,7 +33,7 @@ https://github.com/users/CarloMandelli/projects/1 (privata, `gh project`, propri
 ## Git
 - Al termine di ogni modifica al gioco, dopo le verifiche: commit e push su `main` senza chiedere, salvo grossi dubbi, domande aperte o verifiche fallite.
 - Il push pubblica su GitHub Pages e il repository è pubblico: il contenuto della board (privata) non va in file versionati senza il consenso dell'utente.
-- `docs/`, `CLAUDE.md`, `.claude/agents/` e `.claude/skills/` sono versionati (quindi pubblici); `.claude/settings.json` e i `.DS_Store` no: non aggiungerli senza richiesta.
+- `docs/`, `CLAUDE.md` e `.claude/` sono versionati, quindi pubblici: niente dati personali o segreti. `.DS_Store` e `.claude/settings.local.json` sono esclusi da `.gitignore`.
 - Nessuna tag automatica: solo su richiesta esplicita.
 
 ## Regole per gli agenti
