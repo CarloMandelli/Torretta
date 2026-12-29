@@ -20,10 +20,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.31';
+const VERSION = '1.0.32';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
+let icons = {}; // icone dell'HUD pre-calcolate: resize() le svuota già all'avvio, quindi si dichiara qui
 const rnd = (a, b) => a + Math.random() * (b - a);
 let seed = 1;
 const srnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -215,7 +216,7 @@ function resize() {
   W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR;
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  oldScene = null; sceneFade = 1; buildScene();
+  icons = {}; oldScene = null; sceneFade = 1; buildScene();
 }
 addEventListener('resize', resize); resize();
 
@@ -244,11 +245,11 @@ const CFG = {
 };
 // Bonus a tempo: arrivano nelle casse col paracadute
 const TIMED = {
-  rapid:  { name: 'Fuoco rapido', short: 'Fuoco', color: '#ff7043' },
-  wide:   { name: 'Mirino largo', short: 'Mirino', color: '#ffd54f' },
-  shield: { name: 'Scudo', short: 'Scudo', color: '#4fc3f7' },
-  double: { name: 'Punti doppi', short: 'x2', color: '#81c784' },
-  flak:   { name: 'Contraerea', short: 'Flak', color: '#b39ddb' },
+  rapid:  { name: 'Fuoco rapido', color: '#ff7043' },
+  wide:   { name: 'Mirino largo', color: '#ffd54f' },
+  shield: { name: 'Scudo', color: '#4fc3f7' },
+  double: { name: 'Punti doppi', color: '#81c784' },
+  flak:   { name: 'Contraerea', color: '#b39ddb' },
 };
 // Bonus permanenti: se ne sceglie uno a metà delle ondate e uno dopo il boss
 const PERMS = {
@@ -262,12 +263,13 @@ const PERMS = {
 let guns, planes, shots, wrecks, parts, crates, notes, score, time, spawn, state = 'start', overAt = 0;
 // Fasi del livello: waves (ondate) → clear (ultimi aerei) → calm (tregua) → boss → fall (caduta) → livello successivo
 let level, levelTime, phase, calm, boss;
-let timed, perms, midPick, pickWait, choices, pickAt = 0, flakCool = 0;
+let timed, slots, perms, midPick, pickWait, choices, pickAt = 0, flakCool = 0;
 
 function reset() {
   perms = Object.fromEntries(Object.keys(PERMS).map(k => [k, 0]));
   guns = [0, 1].map(i => ({ side: i, x: i ? .68 : .32, y: .42, life: CFG.life, max: CFG.life, touch: null, flash: 0, ammo: CFG.mag, empty: false, idle: 0, cue: false, hurt: 0 }));
   planes = []; shots = []; wrecks = []; parts = []; crates = []; notes = []; score = 0; time = 0; spawn = 1;
+  slots = Array(5).fill(null); // posti dei bonus ai lati del punteggio: la chiave del bonus o null
   timed = {}; midPick = false; pickWait = 0; // midPick: promozione di metà ondate già data; pickWait: attesa di quella dopo il boss
   flakCool = 0;
   level = 1; levelTime = 0; phase = 'waves'; calm = 0; boss = null; setTheme(0, false);
@@ -1019,7 +1021,7 @@ function update(dt) {
       if (navigator.vibrate) navigator.vibrate(heavy ? 120 : 40);
     }
   }
-  for (const k in timed) if ((timed[k] -= dt) <= 0) delete timed[k];
+  for (const k in timed) if ((timed[k] -= dt) <= 0) { delete timed[k]; slots[slots.indexOf(k)] = null; }
   for (const c of crates) { // casse col paracadute
     c.t += dt; c.y += .055 * dt; c.x += Math.sin(c.t * 1.3) * .008 * dt;
     if (c.y > .8) { c.hp = 0; part({ kind: 'dust', x: c.x * W, y: c.y * H, r: 8 * u, grow: 20 * u, life: 1, a: .6 }); }
@@ -1120,6 +1122,7 @@ function killPlane(p) {
 function openCrate(c) {
   const b = TIMED[c.type], u = H / 380;
   if (c.type === 'rapid') guns.forEach(p => { if (p.life > 0) fillMag(p); });
+  if (!on(c.type)) slots[slots.indexOf(null)] = c.type; // se è già attivo resta al suo posto
   timed[c.type] = CFG.bonusTime; addScore(50); playTune('crate', 'crate', VOL.crate, panAt(c.x));
   part({ kind: 'flash', x: c.x * W, y: c.y * H, r: 40 * u, life: .3 });
   for (let i = 0; i < 6; i++)
@@ -1719,24 +1722,42 @@ function drawShield() {
   }
   g.globalAlpha = 1;
 }
-function drawBonusHud() {
-  const keys = Object.keys(timed), pw = 58, gap = 6;
-  let x = W / 2 - (keys.length * (pw + gap) - gap) / 2;
-  for (const k of keys) {
-    const b = TIMED[k], f = Math.min(1, timed[k] / CFG.bonusTime);
-    roundRect(x, 40, pw, 17, 8); g.fillStyle = '#000a'; g.fill();
-    g.save(); g.clip(); g.globalAlpha = .75; g.fillStyle = b.color; g.fillRect(x, 40, pw * f, 17); g.restore();
-    text(b.short, x + pw / 2, 53, 11);
-    x += pw + gap;
+// Misure dell'HUD in pixel: cinque posti per i bonus ai lati del punteggio e gruppo dei potenziamenti in basso.
+// items: coppie [chiave, livello], livello 0 = senza numero. Funzione pura, verificabile fuori dal gioco
+function hudLayout(W, H, items) {
+  const free = 49, room = W * .21 - free - 4; // metà punteggio a sei cifre più 4 px; spazio fino a 4 px dalla barra della vita
+  const d = Math.max(8, Math.min(28, Math.floor((room - 4) / 3))), gap = Math.max(2, Math.min(6, (room - 3 * d) / 2));
+  const slots = [0, 1, 2, 3, 4].map(i => ({ x: W / 2 + (i % 2 ? 1 : -1) * (free + d / 2 + (i >> 1) * (d + gap)), y: 22 }));
+  const size = Math.max(10, Math.min(22, Math.floor(H / 17.6))), pad = 4, rowGap = 4, colGap = 6;
+  const rows = [items.slice(0, 3), items.slice(3)].filter(r => r.length), wide = n => size + (n ? 10 : 0); // 10: stacco e cifra
+  const widths = rows.map(r => r.reduce((t, [, n]) => t + wide(n) + colGap, -colGap));
+  const w = Math.max(0, ...widths) + 2 * (pad + 2), h = rows.length * (size + rowGap) - rowGap + 2 * pad;
+  const box = { x: (W - w) / 2, y: H * .93 - 22 - h, w, h }, perms = []; // appena sopra il nome del boss
+  rows.forEach((r, j) => {
+    let x = (W - widths[j]) / 2;
+    for (const [k, n] of r) { perms.push({ k, n, x: x + size / 2, y: box.y + pad + size / 2 + j * (size + rowGap) }); x += wide(n) + colGap; }
+  });
+  return { d, slots, size, box, perms };
+}
+function drawPermHud() { // potenziamenti posseduti; l'emergenza si vede solo finché è pronta
+  const items = Object.keys(PERMS).filter(k => PERMS[k].once ? perms[k] === 1 : perms[k]).map(k => [k, PERMS[k].once ? 0 : perms[k]]);
+  if (!items.length) return;
+  const { size, box, perms: list } = hudLayout(W, H, items);
+  roundRect(box.x, box.y, box.w, box.h, 8); g.fillStyle = '#101c2bb8'; g.fill();
+  for (const { k, n, x, y } of list) {
+    drawHudIcon(k, x, y, size);
+    if (n) text(n, x + size / 2 + 2, y + 4.3, 12, 'left');
   }
-  const lv = [];
-  if (perms.barrels) lv.push(`Canne ${perms.barrels}`);
-  if (perms.armor) lv.push(`Corazza ${perms.armor}`);
-  if (perms.mechanic) lv.push(`Meccanico ${perms.mechanic}`);
-  if (perms.magazine) lv.push(`Caricatore ${perms.magazine}`);
-  if (perms.reload) lv.push(`Ricarica ${perms.reload}`);
-  if (perms.emergency === 1) lv.push('Emergenza pronta');
-  if (lv.length) text(lv.join(' · '), W / 2, keys.length ? 74 : 54, 11, 'center', '#e8dcc0', 600);
+}
+function drawBonusHud() {
+  const { d, slots: spots } = hudLayout(W, H, []), lw = d * .11, top = -Math.PI / 2;
+  slots.forEach((k, i) => {
+    if (!k) return;
+    const { x, y } = spots[i], ring = (color, f) => { g.strokeStyle = color; g.beginPath(); g.arc(x, y, (d - lw) / 2, top, top + Math.PI * 2 * f); g.stroke(); };
+    disc(x, y, d / 2, '#101c2bb8'); g.lineWidth = lw;
+    ring('#0006', 1); ring(TIMED[k].color, Math.min(1, timed[k] / CFG.bonusTime)); // l'anello si svuota col tempo
+    drawHudIcon(k, x, y, d * .7);
+  });
   for (const n of notes) { // scritte dei bonus raccolti
     g.globalAlpha = Math.max(0, 1 - n.t / 1.6);
     text(n.txt, n.x * W, n.y * H - n.t * 40, 18, 'center', n.color);
@@ -1827,13 +1848,48 @@ const PERM_ICONS = {
     g.closePath(); g.fill(); g.stroke();
   },
 };
+// Icone dei bonus a tempo: sagome piene nel colore del bonus, stesso riquadro
+const TIMED_ICONS = {
+  rapid() { // fiamma a due punte
+    g.beginPath(); g.moveTo(4, -30);
+    for (const c of [[8, -16, 22, -10, 22, 8], [22, 21, 12, 29, 0, 29], [-12, 29, -22, 21, -22, 8], [-22, -3, -15, -8, -12, -16], [-9, -12, -7, -9, -5, -7], [-2, -14, 3, -20, 4, -30]]) g.bezierCurveTo(...c);
+    g.fill();
+  },
+  wide() { // punto e quattro tacche
+    g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill();
+    for (const [x, y, w, h] of [[-4, -30, 8, 16], [-4, 14, 8, 16], [-30, -4, 16, 8], [14, -4, 16, 8]]) g.fillRect(x, y, w, h);
+  },
+  shield() { // cupola sopra una torretta
+    g.lineWidth = 8; g.beginPath(); g.arc(0, 9, 21, Math.PI, 0); g.stroke();
+    roundRect(-25, 9, 50, 8, 2); g.fill();
+    g.beginPath(); g.arc(0, 9, 9, Math.PI, 0); g.fill();
+  },
+  double() { g.font = '800 42px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('x2', 0, 15, 52); },
+  flak() { // scoppio a otto punte
+    g.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? 14 : 30; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r); }
+    g.fill();
+  },
+};
+function iconArt(k, size) { // disegna l'icona centrata sull'origine
+  g.scale(size / 64, size / 64);
+  if (TIMED[k]) { g.fillStyle = g.strokeStyle = TIMED[k].color; return TIMED_ICONS[k](); }
+  g.strokeStyle = '#17222f'; g.lineWidth = 1.8; g.lineJoin = 'round';
+  PERM_ICONS[k]();
+}
+function drawHudIcon(k, x, y, size) { // copia pre-calcolata, un po' più grande del riquadro perché alcune icone ne escono
+  if (!icons[k]) {
+    const main = g, s = size * 72 / 64; [icons[k], g] = layer(s, s);
+    g.translate(icons[k].width / DPR / 2, icons[k].height / DPR / 2); iconArt(k, size); g = main;
+  }
+  const c = icons[k], w = c.width / DPR, h = c.height / DPR, snap = v => Math.round(v * DPR) / DPR; // sui pixel interi resta nitida
+  g.drawImage(c, snap(x - w / 2), snap(y - h / 2), w, h);
+}
 function drawPermIcon(k, x, y, size) {
   g.save(); g.translate(x, y);
   g.fillStyle = rgrad(0, 0, size * .6, '#ffd16638', '#ffd16600'); // alone caldo dietro l'icona
   g.fillRect(-size * .6, -size * .6, size * 1.2, size * 1.2);
-  g.scale(size / 64, size / 64);
-  g.strokeStyle = '#17222f'; g.lineWidth = 1.8; g.lineJoin = 'round';
-  PERM_ICONS[k](); g.restore();
+  iconArt(k, size); g.restore();
 }
 function drawPick() {
   g.fillStyle = '#101c2be6'; g.fillRect(0, 0, W, H);
@@ -1910,7 +1966,7 @@ function draw() {
   g.drawImage(vig, 0, 0, W, H);
   g.save(); g.globalAlpha = .05; g.fillStyle = grainPat; // grana della pellicola
   g.translate(-rnd(0, 128), -rnd(0, 128)); g.fillRect(0, 0, W + 128, H + 128); g.restore();
-  guns.forEach(drawHud);
+  drawPermHud(); guns.forEach(drawHud); // i mirini passano sopra i potenziamenti
   text(score, W / 2, 30, 22);
   text(`Livello ${level}`, W / 2, 11, 10, 'center', '#e8dcc0', 600);
   drawBossHud();

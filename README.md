@@ -95,7 +95,7 @@ Downed planes sometimes drop a **crate on a parachute**. Shoot it before it land
 | Double points | green | All points are doubled |
 | Flak | purple | Automatic anti-aircraft bursts hit planes in the sky |
 
-Active bonuses are shown under the score with a bar showing the time left.
+Active bonuses are shown as round icons on either side of the score, each with a ring that empties as time runs out.
 
 ### Permanent upgrades (promotions)
 Twice per level, **halfway through the waves and after the boss**, the game pauses and offers up to three upgrades. Tap one to keep it until the end of the game. Each can be taken up to three times, except Emergency repair:
@@ -108,6 +108,8 @@ Twice per level, **halfway through the waves and after the boss**, the game paus
 | Large magazine | +25% rounds |
 | Fast reload | -15% reload time |
 | Emergency repair | Brings a destroyed gun back into action at 50% health (once per game) |
+
+The upgrades you own are shown at the bottom, between the two guns, with their level. Emergency repair has no number and disappears once used.
 
 Each upgrade changes how the guns look, level by level: more barrels, armour plates, ammunition boxes, and so on.
 
