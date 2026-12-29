@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.30';
+const VERSION = '1.0.31';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -1577,6 +1577,11 @@ function drawGun(gun) {
       for (const d of [.052, .027]) box(end - d, y - .42 * k, end - d + .01, y + .42 * k, '#0d1012');
     } else box(end - .05, y - .33 * k, end, y + .33 * k, across(y - .33, y + .33, '#30373c', '#15191c'), .06);
   }
+  if (gun.patched) for (const [y, k] of set) { // manicotto di ricambio: acciaio chiaro, ghiere d'ottone
+    shape(across(y - .58 * k, y + .58 * k, '#59646b', '#dde3e3', '#a3aeb3', '#3f494f'), [[.7, y - .6 * k], [.95, y - .48 * k], [.965, y - .3 * k], [.965, y + .3 * k], [.95, y + .48 * k], [.7, y + .6 * k]]); edge('#14181bc0', .8);
+    for (let i = 0; i < 3; i++) oval((.822 + i * .038) * len, y * w, len * .013, w * .13 * k, '#12171a'); // asole al posto dei fori
+    for (const [x, h] of [[.775, .62], [.925, .55]]) { box(x, y - h * k, x + .02, y + h * k, across(y - h * k, y + h * k, '#5a3e14', '#e6c67c', '#a87c32', '#402b0d'), .05); edge('#1d1408', .8); }
+  }
   if (set.length > 1) for (const x of [.74, .93]) { box(x, -1.12, x + .018, 1.12, steel(-1.12, 1.12), .08); bolt(x + .009, -.98, .05); bolt(x + .009, .98, .05); } // fascette
   if (perms.mechanic > 1) for (const k of [-1, 1]) { // tubi di raffreddamento
     pipe([[.66, k * .8], [.72, k * 1.18], [.89, k * 1.06], [.92, k * .62]], .15, COPPER); box(.795, k * 1.12 - .16, .815, k * 1.12 + .16, '#39424a', .05);
@@ -1618,15 +1623,10 @@ function drawGun(gun) {
     for (const d of [-.16, .16]) line(hand[0] * len, hand[1] * w, (hand[0] + .022) * len, (hand[1] - .22 + d) * w, '#cfd8de', .09 * w);
     if (busy && Math.sin(clock * 23) > .2) spr(SPR.glow, (hand[0] + .02) * len, (hand[1] - .3) * w, .55 * w, .95);
   }
-  if (perms.emergency === 1) { // cassetta d'emergenza pronta
-    box(.455, -.36, .55, .4, across(-.36, .4, '#ff7a5c', '#d63b2a', '#8f1f18'), .1); edge('#2b0b08', 1);
-    box(.494, -.24, .511, .28, '#fff'); box(.476, -.08, .529, .12, '#fff');
-  }
-  if (gun.patched) { // toppe saldate dopo la riparazione d'emergenza
-    for (const [x, y, r, c] of [[.53, -.62, .12, '#8a5a3a'], [.665, .3, -.2, '#6f7d86'], [.84, .1, .1, '#8a5a3a']]) {
-      g.save(); g.translate(x * len, y * w); g.rotate(r); g.fillStyle = c; g.fillRect(-.036 * len, -.27 * w, .072 * len, .54 * w); g.strokeStyle = '#1a1310'; g.lineWidth = px; g.strokeRect(-.036 * len, -.27 * w, .072 * len, .54 * w);
-      g.setLineDash([2 * px, 1.6 * px]); g.strokeStyle = '#ffd9a0'; g.lineWidth = 1.3 * px; g.strokeRect(-.043 * len, -.33 * w, .086 * len, .66 * w); g.setLineDash([]); g.restore();
-    }
+  if (perms.emergency === 1) { // contrassegno verniciato: riparazione pronta
+    const x = .51 * len, r = .34 * w;
+    disc(x, .04 * w, r, '#e9dfc4'); edge('#14181b90', .8); disc(x, .04 * w, r * .82, '#b8392b');
+    poly('#f4ead0', [[.55, .12], [-.1, -.42], [-.02, -.04], [-.55, -.12], [.1, .42], [.02, .04]].map(([u, v]) => [x + u * r, .04 * w + v * r]));
   }
   const out = Math.max(...set.map(([y]) => y)), hj = out + .5 * set[0][1], hb = out + .27 * set[0][1]; // sagoma: manicotto e canne
   const body = [[0, 1.25], [.6, 1.1], [.7, .86], [.74, hj], [.95, hj * .9], [.965, hb], [endOf(out), hb]], outline = [...body.map(([x, y]) => [x, -y]), ...body.reverse()];
