@@ -3,20 +3,21 @@
 Aggiornato al 2026-12-29.
 
 ## Fase
-Gioco pubblicato, in evoluzione a schede. Versione **1.0.30**. Ultima tag: `v1.0.5`.
+Gioco pubblicato, in evoluzione a schede. Versione **1.0.33**. Ultima tag: `v1.0.5`.
 
 ## Board
 https://github.com/users/CarloMandelli/projects/1 (privata). Le schede sono issue pubbliche del repository.
 
 | Colonna | Schede |
 |---|---|
-| In Progress | 1: Mitragliatrici che cambiano aspetto con i potenziamenti |
+| In Progress | #21 livelli dei potenziamenti in basso; #5 nuovi nemici per livello |
 | Todo | nessuna |
-| New | 3: nuovi nemici per livello; livelli dei potenziamenti in basso; bonus a tempo ai lati del punteggio |
-| Done | 18 |
+| New | #23 livello più chiaro sulle carte delle promozioni |
+| Done | 20 |
 
 ## Card corrente
-#1 Mitragliatrici che cambiano aspetto: pubblicata in 1.0.24, **in attesa della prova sul telefono**.
+- #21: plancia della torretta (proposta 2, più bassa, scelta dell'utente), pubblicata in 1.0.33. **In attesa della prova sul telefono**.
+- #5: specifica, architettura e design pronti. In corso: sviluppatore, su una copia fuori dal repository per non mescolarla con la #21, con simulazione. Poi tester.
 
 ## Tentativi
 Nessuno in corso.

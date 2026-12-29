@@ -1,6 +1,6 @@
 # Torretta: specifica
 
-Descrive il comportamento della versione **1.0.24** (commit `84103a8`), ricavato dal codice di `index.html`. I criteri sono verificabili, ma **non sono stati eseguiti** come test. I valori numerici stanno nell'oggetto `CFG`.
+Descrive il comportamento della versione **1.0.32** (commit `951f66c`), ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. Il §11 contiene le indicazioni a schermo pubblicate; il §12 ciò che è approvato ma non ancora pubblicato.
 
 ## 1. Partita e schermo
 - Un tocco sulla schermata iniziale avvia la partita.
@@ -71,6 +71,8 @@ Una cassa cade dal 12% dei caccia e dal 35% dei bombardieri abbattuti.
 | Punti doppi | tutti i punti raddoppiati |
 | Contraerea | 8 di danno ogni 0,7 s a un aereo, o al boss se non ci sono aerei |
 
+I bonus attivi si vedono ai lati del punteggio, come icone con l'anello del tempo rimasto (§11.2).
+
 ## 9. Potenziamenti permanenti
 - Offerti due volte per livello: a 45 s di ondate e dopo il boss.
 - Fino a tre carte a caso; i tocchi nei primi 0,7 s sono ignorati.
@@ -86,7 +88,10 @@ Una cassa cade dal 12% dei caccia e dal 35% dei bombardieri abbattuti.
 | Riparazione d'emergenza (una sola volta) | rimette un'arma distrutta al 50% |
 
 - A potenziamenti esauriti, dopo il boss: +30% di vita a entrambe le armi, anche a quella distrutta.
+- Un potenziamento al livello massimo non viene più offerto. La carta indica il livello che si raggiunge scegliendola: «Livello 3 di 3» compare quindi a chi è al livello 2.
+- I livelli posseduti si vedono in basso al centro, come icone con il numero accanto (§11.1); la disposizione cambierà con la plancia (§12.2).
 - Ogni livello di potenziamento cambia l'aspetto delle armi.
+- Riparazione d'emergenza: pronta, un tondo rosso con un fulmine su ogni arma; usata, il tondo sparisce e l'arma riparata ha un manicotto chiaro con ghiere d'ottone. Nessuna toppa.
 
 ## 10. Punteggi e audio
 - Ogni partita finita si salva nel browser con punteggio, livello, data e ora.
@@ -94,7 +99,165 @@ Una cassa cade dal 12% dei caccia e dal 35% dei bombardieri abbattuti.
 - Il pulsante Audio (schermate iniziale e finale) ricorda la scelta.
 - Se il browser non permette il salvataggio, si gioca comunque.
 
+## 11. Indicazioni a schermo pubblicate
+Versione 1.0.32, provata dall'utente sul telefono. **Approvate:** #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **Da rifare:** #21 (potenziamenti in basso).
+
+Misure in pixel CSS (`W` × `H`), da verificare a 568×320, 667×375, 844×390 e 932×430. «Riposo» = mirini nella posizione di inizio partita (32% e 68% in orizzontale, 42% in verticale).
+
+### 11.1 Scheda #21: com'è oggi, non approvata
+Un riquadro scuro semitrasparente in basso al centro, sopra il nome del boss, con le icone dei soli potenziamenti posseduti e il livello accanto, su una o due righe da tre. L'Emergenza si vede solo finché è pronta. Secondo l'utente le icone «non sono allineate a nulla, sembrano fluttuare»: le sostituisce la plancia (§12.2).
+
+### 11.2 Scheda #22: bonus a tempo ai lati del punteggio (approvata)
+Sostituisce le etichette in una riga sotto il punteggio.
+
+Icone rotonde ai lati del punteggio, alla sua altezza, ciascuna con un anello che si svuota col tempo.
+
+- **22.1 Contenuto.** Ogni bonus attivo mostra un'icona propria (Fuoco, Mirino, Scudo, x2, Flak) nel colore attuale del bonus, senza etichetta. Il nome compare comunque alla raccolta, come oggi.
+- **22.2 Anello.** Pieno a 10 s, si svuota in proporzione al tempo rimasto (metà a 5 s, tolleranza 5%) partendo dall'alto, come il cerchio del mirino. A tempo scaduto l'icona sparisce.
+- **22.3 Posti.** Cinque posti fissi, dal più vicino al punteggio: 1 sinistra, 2 destra, 3 sinistra, 4 destra, 5 sinistra. Un bonus nuovo prende il primo posto libero in quest'ordine.
+- **22.4 Stabilità.** Un bonus tiene il suo posto finché scade, anche se altri finiscono o arrivano. Raccolto di nuovo mentre è attivo, resta dov'è e l'anello torna pieno. A inizio partita i posti sono tutti liberi.
+- **22.5 Punteggio.** I posti lasciano sempre lo spazio di sei cifre: non si muovono quando il punteggio si allarga. Con `999999` restano almeno 4 px tra punteggio e icone.
+- **22.6 Barre della vita.** Con cinque bonus restano almeno 4 px tra le icone (anello compreso) e le barre delle armi, e almeno 2 px tra icone vicine. Nessuna sovrapposizione con «Sinistra», «Destra», «Fuori uso» e «Livello N», anche con livello a due cifre.
+- **22.7 Dimensioni.** Diametro, anello compreso, di almeno 20 px a 568×320, 26 px a 667×375, 28 px a 844×390 e 932×430; uguale per tutte le icone e indipendente da quanti bonus sono attivi.
+- **22.8 Altezza.** Tutte le icone hanno il centro alla stessa altezza, a non più di 4 px dal centro delle cifre del punteggio, e sono intere dentro lo schermo.
+- **22.9 Leggibilità.** Sfondo scuro semitrasparente; parte piena e parte vuota dell'anello distinguibili a tramonto, notte e alba.
+- **22.10 Pulizia.** Sotto il punteggio non resta alcuna etichetta dei bonus. Durata ed effetti non cambiano.
+
+## 12. Approvato, non ancora pubblicato
+
+### 12.1 Scheda #5: nuovi nemici per livello
+Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere scortato** dal livello 3. Prendono il posto di una parte degli aerei attuali, non si aggiungono. Compaiono solo durante le ondate. Livello 1, boss, scorta del boss, caccia e bombardieri normali restano come sono.
+
+**Caccia in picchiata**
+- *Comparsa.* Quando deve arrivare un caccia, una quota è in picchiata. Al massimo due in volo; oltre, arriva un caccia normale. In ogni livello dal 2, il primo caccia dopo i 10 s è in picchiata.
+- *Traiettoria.* Sceglie a caso un'arma in funzione. Avviso (1,2 s): appare in alto (altezza 10-16%), entro il 25% della larghezza dalla verticale dell'arma e tra il 10% e il 90% dello schermo, quasi fermo, e si inclina verso di lei. Picchiata (2,4 s): scende accelerando fino a circa metà dell'altezza (47,5% a fine discesa, al massimo 50,5% all'inizio della risalita), ingrandendosi (`z` da 0,85 a 0,25). Risalita (1 s): torna verso l'alto ed esce sopra il giocatore. In tutto 4,6 s, contro circa 8,4 s di un caccia normale.
+- *Attacco.* Una sola raffica di 2 proiettili normali, a 0,22 s l'uno dall'altro, al 45% della picchiata (circa 2,3 s dopo la comparsa). Ogni proiettile fa 7 danni, vola 2,6 s, si può abbattere ed è fermato dallo Scudo. Non si schianta sull'arma.
+- *Come si riconosce.* Sagoma e assetto diversi dal caccia normale, scie sottili dalle ali in picchiata. Si reagisce abbattendolo durante l'avviso o la discesa (bastano circa 0,3 s di fuoco a segno) oppure abbattendo i proiettili.
+- *Se non viene abbattuto.* Se ne va, senza altri danni né penalità; al massimo ha inflitto 14 danni.
+- *Se viene abbattuto.* 150 punti, cassa con la probabilità dei caccia (12%). I proiettili non ancora sparati non partono.
+
+**Bombardiere scortato**
+- *Comparsa.* Quando deve arrivare un bombardiere, una quota ha la scorta. Un solo gruppo in volo, almeno 15 s tra una comparsa e l'altra, mai nei primi 10 s né negli ultimi 10 s delle ondate; altrimenti arriva un bombardiere normale. In ogni livello dal 3, il primo bombardiere dopo i 10 s è scortato.
+- *Compensazione.* Il gruppo occupa più intervalli: l'aereo successivo arriva dopo `convoyGap` intervalli (2,2 in partenza) invece di uno.
+- *Traiettoria.* Il bombardiere attraversa il cielo come oggi (`z` 0,55). Due caccia normali volano in formazione, uno davanti e uno dietro, a 2,6 raggi del bombardiere dal suo centro.
+- *Attacco.* Il bombardiere sgancia bombe come oggi. In formazione ogni caccia spara un proiettile normale ogni 3,4-4,4 s, il primo dopo 2,5-3,5 s.
+- *Come si riconosce.* Dalla formazione, che entra insieme da un lato. Il giocatore sceglie: prima il bombardiere, che ferma le bombe ma libera la scorta, o prima i caccia.
+- *Se cade il bombardiere.* I caccia superstiti rompono la formazione e diventano caccia normali: si avvicinano, primo colpo dopo 1-2 s, via dopo circa 4 s.
+- *Se cadono i caccia.* Il bombardiere prosegue da solo.
+- *Se non viene abbattuto.* Il gruppo esce dal lato opposto, senza penalità.
+- *Punti e casse.* Come oggi: 300 e 35% per il bombardiere, 100 e 12% per ogni caccia. Nessun premio aggiuntivo.
+
+**Regole comuni**
+- Fine ondate: come oggi, la tregua inizia quando il cielo è vuoto, nuovi nemici compresi.
+- Promozione di metà ondate: ferma tutto; alla ripresa picchiate e formazioni continuano da dove erano.
+- Boss: nessun nemico nuovo durante lo scontro.
+- Contraerea: li colpisce come gli altri aerei. Una salva abbatte un caccia in picchiata; nel gruppo sceglie a caso.
+- Scritte «Caccia in picchiata!» e «Bombardiere scortato!» alla prima comparsa di ogni partita, nello stile di «Caccia di scorta!».
+- Audio: nessun suono nuovo; esplosioni e colpi sono quelli dei caccia e dei bombardieri.
+- Vita: +5% a livello, come gli altri aerei.
+
+**Valori di partenza in `CFG`** (i nomi sono indicativi)
+
+| Valore | Partenza | Intervallo per la taratura |
+|---|---|---|
+| `diverFrom` primo livello con le picchiate | 2 | fisso |
+| `diverShare` quota dei caccia al primo livello | 0,12 | 0,10-0,30 |
+| `diverShareUp` aumento a livello | 0,01 | 0-0,05 |
+| `diverShareMax` quota massima | 0,25 | 0,25-0,40 |
+| `divers` massimo in volo | 2 | 1-2 |
+| `diverHp` vita | 4 | 3-5 |
+| `diverWarn` avviso, secondi | 1,2 | 1,0-1,5 |
+| `diverDive` picchiata, secondi | 2,4 | 2,0-3,0 |
+| `diverClimb` risalita, secondi | 1 | 0,8-1,2 |
+| `diverBurst` proiettili | 2 | 2-3 |
+| `diverPoints` punti | 150 | fisso |
+| `convoyFrom` primo livello con la scorta | 3 | fisso |
+| `convoyShare` quota dei bombardieri al primo livello | 0,20 | 0,10-0,30 |
+| `convoyShareUp` aumento a livello | 0,04 | 0-0,06 |
+| `convoyShareMax` quota massima | 0,45 | 0,30-0,50 |
+| `convoyEvery` secondi minimi tra due gruppi | 15 | 12-20 |
+| `convoyGap` intervalli occupati dal gruppo | 2,2 | 2-3 |
+| `convoyFire` secondi minimi tra i colpi di un caccia in formazione (più 0-1 a caso) | 3,4 | 3,0-4,5 |
+
+Nella taratura si cambiano prima le quote, poi `convoyGap` e `convoyFire`, per ultimi vita e tempi. Gli altri valori di `CFG` non si toccano.
+
+**Criteri: comportamento**
+- **5.1 Livello 1.** A parità di sequenza casuale e di comandi, il livello 1 è identico alla versione 1.0.32: stessi aerei, istanti, colpi e punti.
+- **5.2 Livelli di comparsa.** In 200 livelli simulati per ciascun livello da 1 a 12: nessuna picchiata al livello 1, nessun gruppo ai livelli 1 e 2; almeno una picchiata in ogni livello dal 2 e almeno un gruppo in ogni livello dal 3, se la partita non finisce prima.
+- **5.3 Frequenza.** Con i valori scelti, in media 4-8 picchiate al livello 2 e 2-4 gruppi al livello 3. Il totale degli aerei per livello, contando ogni membro del gruppo, resta entro ±5% della 1.0.32.
+- **5.4 Limiti.** Mai più di `divers` picchiate né più di un gruppo in volo; distanza minima e finestre di comparsa dei gruppi sempre rispettate.
+- **5.5 Picchiata.** Durate di avviso, discesa e risalita entro 0,1 s da `CFG`. Fino all'uscita il centro resta nell'area raggiungibile dal mirino (2-98% e 5-75%); l'uscita inizia quando, durante la risalita, il centro supera verso l'alto il 5% dell'altezza. Nessun colpo prima della picchiata.
+- **5.6 Danno della picchiata.** Non contrastata toglie esattamente `diverBurst` × 7 di vita, 0 con lo Scudo attivo. Abbattuta prima della raffica: 0.
+- **5.7 Arma distrutta.** Nessuna picchiata nuova mira a un'arma fuori uso. Se l'arma è distrutta durante la discesa, i colpi vanno all'altra.
+- **5.8 Formazione.** Finché il bombardiere è vivo i caccia mantengono posizione e velocità, non rimbalzano ai bordi e non spariscono prima di lui. A 568×320, 667×375, 844×390 e 932×430 mirando al centro di un membro si colpisce quello, anche con Mirino largo.
+- **5.9 Rottura.** Abbattuto il bombardiere, i superstiti diventano caccia normali senza salti di posizione o dimensione.
+- **5.10 Punti e casse.** Punti 150, 300 e 100, raddoppiati con Punti doppi. Su 10.000 abbattimenti per tipo, casse al 12% e al 35% con tolleranza di 1,5 punti percentuali.
+- **5.11 Fasi.** La tregua parte solo a cielo vuoto e la durata media della fase «ultimi aerei» non supera di oltre 1 s quella della 1.0.32. Durante il boss nessuna picchiata e nessun gruppo.
+- **5.12 Promozione e Contraerea.** Una promozione durante una picchiata o con un gruppo in volo non cambia posizioni, tempi o colpi. La Contraerea colpisce tutti i nuovi nemici; con `diverHp` 4 una salva abbatte una picchiata almeno fino al livello 12.
+- **5.13 Riconoscibilità.** Nelle 15 combinazioni di livrea e scenario la picchiata si distingue dal caccia normale per sagoma e assetto, non solo per il colore, già durante l'avviso. Verifica su immagini, poi prova dell'utente.
+- **5.14 Scritte.** Ciascuna compare una sola volta per partita.
+- **5.15 Audio e codice.** `SOUND_FLAGS` e `VOL` invariati. Nessuna dipendenza o file nuovo; tutti i valori nuovi in `CFG`. README aggiornato.
+
+**Criteri: simulazione**
+Script Node fuori dal repository, che esegue la logica vera di `index.html` nella 1.0.32 e nella versione nuova, a 844×390 e con casualità ripetibile. I tre giocatori si tarano **sulla 1.0.32** e poi non si cambiano più; reagiscono ai nemici nuovi con le stesse regole usate per gli altri.
+
+| Giocatore | Reazione | Errore di mira | Comportamento | Livello mediano sulla 1.0.32 |
+|---|---|---|---|---|
+| Debole | circa 0,7 s | ampio | un'arma per volta, ricarica solo a vuoto, bersaglio più vicino | 2-4 |
+| Medio | circa 0,45 s | medio | due armi, ricarica quando il cielo è libero | 5-7 |
+| Buono | circa 0,25 s | piccolo | due armi, prima bombe e razzi, ricarica nelle pause | 9-11 |
+
+- **5.16 Partite.** Almeno 1.000 partite intere per giocatore e versione (6.000 in tutto). Per la taratura intermedia ne bastano 200.
+- **5.17 Prova per livello.** Almeno 200 ondate per ogni livello da 1 a 12, giocatore e versione, con armi che registrano i danni senza rompersi e la stessa dotazione di potenziamenti nelle due versioni. Serve a confrontare i livelli senza l'effetto di chi è già stato eliminato.
+- **5.18 Livello raggiunto.** Per ogni giocatore la media cambia al massimo di 0,5 livelli e la mediana al massimo di 1, in più o in meno. Il buono resta con mediana 9-11.
+- **5.19 Danni per livello.** Nella prova 5.17 si confrontano i danni medi delle ondate con la 1.0.32, a ogni livello dal 2 al 12. *Debole:* entro ±15%, e ai livelli 2 e 3 l'aumento non supera il 10%; nessuna tolleranza assoluta. *Medio e buono:* la differenza non supera il maggiore tra il 15% e 10 punti di vita (somma delle due armi), meno di una picchiata non contrastata (14).
+- **5.20 Giocatore debole.** La quota di partite del debole finite al livello 2 o al 3 non aumenta di oltre 5 punti percentuali, per ciascuno dei due livelli.
+- **5.21 Crescita lineare.** Solo per il debole: sui danni medi dei livelli 2-10, lo scarto massimo dalla retta di regressione, in percentuale del valore della retta, non supera di oltre 5 punti percentuali quello della 1.0.32. Medio e buono subiscono danni quasi nulli, su cui la retta non è significativa: per loro valgono 5.18, 5.19 e 5.22.
+- **5.22 Punteggio.** Punti medi per livello, nella prova 5.17, entro ±15% della 1.0.32.
+- **5.23 Resoconto.** Tabella con valori scelti, parametri dei giocatori, risultati delle due versioni e criteri non rispettati. Se nessuna combinazione negli intervalli li rispetta, non si pubblica: la domanda torna al product owner.
+
+**Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono, che giudica aspetto e difficoltà: la simulazione confronta le due versioni, non sostituisce un giocatore vero.
+
+### 12.2 Scheda #21: plancia della torretta
+Soluzione scelta dall'utente (proposta 2), **con altezza inferiore** a quella dell'immagine. Sostituisce il gruppo del §11.1. Cambia solo la grafica: `CFG`, controlli e suoni restano uguali. Misure e «riposo» come nel §11.
+
+Un pannello blindato verde, dello stesso metallo delle armi, sale dal bordo inferiore e unisce le due mitragliatrici. È fatto di due parti che a riposo sembrano un pezzo solo:
+- la **base**, dietro le armi, che le raccorda;
+- il **frontale**, davanti alle armi, che porta sei alloggiamenti in fila.
+
+Durante il boss una **targa** d'acciaio con nome e barra della vita poggia sul frontale.
+
+| Misura massima o minima, px | 568×320 | 667×375 | 844×390 | 932×430 |
+|---|---|---|---|---|
+| Altezza del pannello nell'immagine | 31,5 | 49,5 | 50,5 | 50,5 |
+| **Altezza massima del pannello** | **24** | **28** | **34** | **34** |
+| Altezza massima della targa (era 28) | 22 | 22 | 22 | 22 |
+| Altezza massima di pannello e targa (era 59,5 / 77,5 / 78,5 / 78,5) | 46 | 50 | 56 | 56 |
+| Larghezza massima della fila | 188 | 212 | 248 | 248 |
+| Lato minimo delle icone | 18 | 20 | 20 | 20 |
+
+Le altezze si misurano dal bordo inferiore dello schermo al punto più alto del pannello, contorno compreso, senza scosse.
+
+- **21.1 Altezza.** Pannello, targa e loro somma non superano i valori della tabella. Sugli altri schermi il pannello è alto al massimo 34 px se `W / H` ≥ 2; altrimenti 28 px, o 24 px se `H` < 350.
+- **21.2 Alloggiamenti.** Sei, uguali, su una sola riga centrata su `W / 2`, sempre nell'ordine Canne, Corazza, Meccanico, Caricatore, Ricarica, Emergenza. Ognuno ha un posto fisso, che non cambia con i potenziamenti posseduti, la fase o il livello. La fila rispetta la larghezza massima; tra due alloggiamenti c'è almeno 1 px.
+- **21.3 Contenuto.** Potenziamento posseduto: fondo scuro, stessa icona della carta e livello (1, 2 o 3) a destra. Mancante: coperchio verde con una vite, senza icona né numero. Icona e numero stanno interi nel proprio alloggiamento e non si toccano.
+- **21.4 Inizio partita.** Senza potenziamenti si vede il pannello completo con sei coperchi. Il pannello c'è dal primo istante e in tutte le fasi, anche con un'arma distrutta. Una nuova partita richiude tutti gli alloggiamenti.
+- **21.5 Emergenza.** Pronta: icona centrata, senza numero. Usata: l'alloggiamento si richiude subito con lo stesso coperchio dei mancanti. Scelta con un'arma già distrutta: resta chiuso, perché è usata all'istante.
+- **21.6 Dimensioni.** Icone non inferiori alla tabella; numeri di almeno 12 px. Sugli altri schermi con `H` ≥ 320 icone di almeno 18 px.
+- **21.7 Linea bianca degli iPhone.** Con `W / H` ≥ 2 il bordo inferiore dei numeri sta ad almeno 14 px dal fondo dello schermo e quello delle icone ad almeno 11 px. La linea può passare sul metallo, sul bordo degli alloggiamenti e sugli ultimi 2 px circa delle icone, mai sui numeri. Con `W / H` < 2 non si riserva spazio.
+- **21.8 Boss.** La targa compare quando il dirigibile è in primo piano e sparisce a fine scontro. È larga quanto la fila (±2 px), centrata, e poggia sul pannello senza spazio in mezzo. Contiene per intero nome (almeno 12 px) e barra (alta almeno 6 px), che non si toccano. Il pannello non si sposta né cambia altezza. Tra la targa e le barrette delle parti del boss restano almeno 20 px. Nome e barra non compaiono più nella posizione di prima.
+- **21.9 Armi a riposo.** Tra alloggiamenti e armi restano almeno 2 px, e frontale e targa non coprono le armi, anche con tutti i potenziamenti al massimo. Tra pannello e armi non si vede lo sfondo: la base arriva dietro entrambe. Fanno eccezione rinculo e braccio del Meccanico in movimento, che possono passare dietro il frontale.
+- **21.10 Armi puntate al centro o oltre.** L'arma passa davanti alla base e dietro a frontale e targa: icone, numeri, nome e barra restano sempre interi. Intorno a ogni alloggiamento si vede il metallo del frontale, mai l'arma. Da verificare con i mirini al 50%, 62% e 98% per l'arma sinistra (50%, 38% e 2% per la destra), in alto (5%), al 42% e in basso (75%).
+- **21.11 Mirini.** Mirino e scritta «Ricarica» stanno sopra pannello, icone e targa.
+- **21.12 Scosse.** In ogni fotogramma base, frontale, alloggiamenti, icone, numeri e targa (nome e barra compresi) hanno lo stesso spostamento delle armi: le distanze tra loro non cambiano. Con la scossa massima (16 px) sotto il pannello non si vede lo sfondo.
+- **21.13 Leggibilità.** A tramonto, notte e alba, con vignettatura e grana: contrasto di almeno 4,5:1 tra numeri e fondo dell'alloggiamento e tra nome del boss e targa. Alloggiamenti pieni e chiusi si distinguono anche in scala di grigi; parte piena e vuota della barra hanno un contrasto di almeno 3:1.
+- **21.14 Tocco.** Pannello e targa non intercettano i tocchi: mira e fuoco funzionano anche partendo da lì.
+- **21.15 Pulizia.** Non resta il riquadro scuro del §11.1 né testo dei potenziamenti sotto il punteggio. Le scritte temporanee (per esempio «Corazza!») restano come oggi.
+- **21.16 Caso limite.** Su ogni schermo di riferimento: punteggio `999999`, cinque bonus, cinque potenziamenti al livello 3 ed Emergenza pronta, boss in primo piano. Valgono insieme i criteri sopra e quelli della #22.
+
+**Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono, che giudica altezza, aspetto e linea bianca.
+
 ## Idee non ancora approvate (colonna New)
-- Nuovi nemici per livello: caccia in picchiata (dal 2), bombardiere scortato (dal 3).
-- Livelli dei potenziamenti in basso, tra le due torrette.
-- Bonus a tempo ai lati del punteggio.
+- **#23 Livello più chiaro sulle carte delle promozioni.** Oggi «Livello 3 di 3» indica il livello che si raggiunge, ma può sembrare quello già posseduto. Scheda creata su richiesta dell'utente, **non ancora approvata** per la realizzazione: non va sviluppata né inclusa nella #5.
+
+L'elenco completo e aggiornato è sulla board.

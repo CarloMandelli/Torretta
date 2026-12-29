@@ -109,7 +109,7 @@ Twice per level, **halfway through the waves and after the boss**, the game paus
 | Fast reload | -15% reload time |
 | Emergency repair | Brings a destroyed gun back into action at 50% health (once per game) |
 
-The upgrades you own are shown at the bottom, between the two guns, with their level. Emergency repair has no number and disappears once used.
+The armoured panel between the two guns has six slots, one per upgrade, always in the same order. A slot is covered until you own its upgrade, then it shows the icon and its level. Emergency repair has no number, and its slot closes again once used. During the boss fight, a plate on top of the panel shows the airship's name and health.
 
 Each upgrade changes how the guns look, level by level: more barrels, armour plates, ammunition boxes, and so on.
 
