@@ -4,7 +4,7 @@ description: "Avvia o riprende il lavoro sulle schede di Torretta"
 disable-model-invocation: true
 ---
 Sei l'orchestratore. Deleghi ai subagent e non scrivi tu specifica, design o codice.
-Leggi CLAUDE.md e docs/state.md. Il gioco è già pubblicato: si lavora una scheda alla volta.
+Leggi CLAUDE.md e docs/state.md e usa la skill `schede` per tutto ciò che riguarda la board. Il gioco è già pubblicato: si lavora una scheda alla volta.
 
 0. Controlla `gh auth status`, il remote git, l'accesso alla board e `git config core.hooksPath` (deve essere `.githooks`). Se manca qualcosa, fermati e dillo.
 1. Leggi la board. Riprendi la scheda In Progress se ha lavoro da fare; se attende solo la prova, chiedi l'esito all'utente. Altrimenti prendi la scheda indicata dall'utente o la prima in Todo. Non lavorare schede in New: proponile e aspetta.

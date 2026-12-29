@@ -20,3 +20,4 @@ Ricostruite da board, commit e note di lavoro. Le date sono quelle del commit o 
 | 2026-12-26 | E la crescita oltre il secondo livello? | Danno armi +30%, difficoltà regolare, scorta graduale | Vedi sopra |
 | 2026-12-26 | Che cosa aggiunge il boss? | Razzi dal livello 2, caccia di scorta dal 3 | Il boss usava sempre gli stessi attacchi |
 | 2026-12-26 | Le armi mostrano i progressi? | Tre aspetti per potenziamento, solo estetica | Rendere visibili i progressi |
+| 2026-12-29 | Le schede restano bozze? | No: issue di `Torretta`, gestite con la skill `schede` (sostituisce la scelta del 25/12) | Poterle gestire con le skill |
