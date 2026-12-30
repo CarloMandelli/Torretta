@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.34';
+const VERSION = '1.0.35';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -242,6 +242,16 @@ const CFG = {
   rocketFrom: 2, rocket: 10, rocketHp: 1.6, rocketTime: 4, rocketEvery: 9, rocketPoints: 40,
   // Caccia di scorta: livello da cui compaiono, caccia al minuto in più a ogni livello, livelli per averne uno in più, massimo per volta
   escortFrom: 3, escortRate: 1.9, escortStep: 2, escorts: 3,
+  // Picchiate e gruppi scortati: secondi dall'inizio del livello prima di garantirne uno; i gruppi mancano anche negli ultimi
+  newWait: 10,
+  // Caccia in picchiata: primo livello, quota dei caccia (iniziale, aumento per livello, massima), massimo in volo, vita, punti
+  diverFrom: 2, diverShare: .12, diverShareUp: 0, diverShareMax: .25, divers: 2, diverHp: 4, diverPoints: 150,
+  // Secondi di avviso, discesa e risalita, altezza a fine discesa; raffica: a che punto della discesa parte, colpi, secondi tra i colpi
+  diverWarn: 1.2, diverDive: 2.4, diverClimb: 1, diverLow: .475, diverFireAt: .45, diverBurst: 2, diverBurstGap: .22,
+  // Bombardiere scortato: primo livello, quota dei bombardieri (iniziale, aumento per livello, massima), secondi minimi tra due gruppi
+  convoyFrom: 3, convoyShare: .2, convoyShareUp: .04, convoyShareMax: .45, convoyEvery: 15,
+  // Intervalli occupati dal gruppo, secondi minimi tra i colpi di un caccia in formazione, distanza dal bombardiere in suoi raggi
+  convoyGap: 2.3, convoyFire: 3, convoyDist: 2.6,
 };
 // Bonus a tempo: arrivano nelle casse col paracadute
 const TIMED = {
@@ -264,6 +274,7 @@ const PERM_KEYS = Object.keys(PERMS); // ordine degli alloggiamenti sulla planci
 let guns, planes, shots, wrecks, parts, crates, notes, score, time, spawn, state = 'start', overAt = 0;
 // Fasi del livello: waves (ondate) → clear (ultimi aerei) → calm (tregua) → boss → fall (caduta) → livello successivo
 let level, levelTime, phase, calm, boss;
+let dived, convoyAt, seen; // nel livello: picchiata garantita già data, istante dell'ultimo gruppo; nella partita: nemici nuovi già annunciati
 let timed, slots, perms, midPick, pickWait, choices, pickAt = 0, flakCool = 0;
 
 function reset() {
@@ -272,7 +283,7 @@ function reset() {
   planes = []; shots = []; wrecks = []; parts = []; crates = []; notes = []; score = 0; time = 0; spawn = 1;
   slots = Array(5).fill(null); // posti dei bonus ai lati del punteggio: la chiave del bonus o null
   timed = {}; midPick = false; pickWait = 0; // midPick: promozione di metà ondate già data; pickWait: attesa di quella dopo il boss
-  flakCool = 0;
+  flakCool = 0; dived = false; convoyAt = -Infinity; seen = {};
   level = 1; levelTime = 0; phase = 'waves'; calm = 0; boss = null; setTheme(0, false);
 }
 const on = k => timed[k] > 0;
@@ -815,13 +826,73 @@ function boom(nx, ny, r, { dust = false, debris = 0 } = {}) {
 
 // ---------- Logica ----------
 const pressure = () => levelTime + (level - 1) * CFG.pressureUp; // la difficoltà delle ondate cresce col tempo e col livello
-function addPlane() {
+const share = (from, base, up, max) => Math.min(max, base + (level - from) * up);
+function announce(k, txt) { if (!seen[k]) { seen[k] = true; note(txt, '#ff8a5c', .5, .62); } }
+// Le quote si estraggono solo dal livello previsto: al livello 1 la sequenza casuale non cambia
+function wantDiver() {
+  if (level < CFG.diverFrom || planes.filter(p => p.diver).length >= CFG.divers) return false;
+  if (!dived && levelTime >= CFG.newWait) return dived = true; // il primo caccia dopo l'attesa
+  return Math.random() < share(CFG.diverFrom, CFG.diverShare, CFG.diverShareUp, CFG.diverShareMax);
+}
+function wantConvoy() {
+  if (level < CFG.convoyFrom || levelTime < CFG.newWait || levelTime > CFG.waveTime - CFG.newWait) return false;
+  if (levelTime - convoyAt < CFG.convoyEvery || planes.some(p => p.convoy)) return false;
+  return convoyAt < 0 || Math.random() < share(CFG.convoyFrom, CFG.convoyShare, CFG.convoyShareUp, CFG.convoyShareMax);
+}
+function addDiver() {
+  const t = alive(), gun = t[Math.floor(Math.random() * t.length)], tx = gun.side ? .8 : .2;
+  const x0 = Math.max(.1, Math.min(.9, tx + rnd(-.25, .25))), y0 = rnd(.1, .16), hp = CFG.diverHp * (1 + (level - 1) * CFG.planeHpUp);
+  const p = { bomber: false, diver: true, gun, age: 0, burst: 0, x0, y0, vx: (tx - x0) * .2, hp, hp0: hp,
+    dx: (tx - x0) * (CFG.diverLow - y0) / (.82 - y0), phi: Math.atan2((x0 - tx) * W, (.82 - y0) * H) }; // sulla retta verso l'arma; phi: muso verso l'arma
+  flyDiver(p, 0); planes.push(p); announce('diver', 'Caccia in picchiata!');
+  part({ kind: 'flash', x: p.x * W, y: p.y * H, r: radius(p) * 1.5, life: .3 }); // riflesso
+}
+// Avviso, picchiata, risalita: la posizione dipende solo dall'età, quindi durate e forma non cambiano col passo
+function flyDiver(p, dt) {
+  p.age += dt;
+  const { diverWarn: warn, diverDive: dive, diverClimb: climb, diverLow } = CFG, k = Math.max(0, Math.min(1, (p.age - warn) / dive)), j = (p.age - warn - dive) / climb;
+  const low = diverLow - p.y0, v = 2 * climb / dive; // v: velocità di fine picchiata, così la risalita parte senza scatti
+  p.x = p.x0 + p.dx * k * k; p.y = p.y0 + low * k * k; p.z = .85 - .6 * k;
+  if (j > 0) { p.x += p.dx * v * (j - j * j / 2); p.y += low * v * j - (diverLow + .12 + low * v) * j * j; p.z = j < 1 ? .25 - .13 * j : 0; } // z 0: uscito
+  if (k > 0 && k < 1) { // scie dalle estremità alari
+    const r = radius(p), [a, q] = diverPose(p), c = Math.cos(a) * r, n = Math.sin(a) * r;
+    for (const s of [-1.38, 1.38]) if (Math.random() < dt * 45)
+      part({ kind: 'smoke', tint: '#f4f1e8', x: p.x * W + s * c - .1 * q * n, y: p.y * H + s * n + .1 * q * c, r: Math.max(1.6, r * .1), life: .5, a: .9 });
+  }
+  if (p.burst < CFG.diverBurst && p.age >= warn + dive * CFG.diverFireAt + p.burst * CFG.diverBurstGap) {
+    p.burst++;
+    const t = alive(), gun = p.gun.life > 0 ? p.gun : t[0]; // arma caduta: i colpi vanno all'altra
+    if (gun) shoot(p.x, p.y, false, gun, radius(p) * .5);
+  }
+}
+function diverPose(p) { // rotazione e prospettiva (1 dall'alto, -1 dal basso): si gira verso l'arma, poi in risalita mostra il ventre
+  const a = 1 - Math.min(1, p.age / .8), t = Math.max(0, Math.min(1, (p.age - CFG.diverWarn - CFG.diverDive) / .5));
+  return [(p.phi - (p.phi > 0 ? 1.22 : -1.22) * a * a) * (1 - t * t * (3 - 2 * t)), .9 * Math.cos(Math.PI * t)];
+}
+const convoyStep = lead => CFG.convoyDist * radius(lead) / W; // distanza dei caccia dal bombardiere
+function addConvoy(lead) { // due caccia agganciati al bombardiere: stessa velocità, quindi la distanza resta fissa
+  lead.convoy = true; lead.z = .55; convoyAt = levelTime;
+  const d = convoyStep(lead), hp = 7 * (1 + (level - 1) * CFG.planeHpUp);
+  lead.x -= Math.sign(lead.vx) * d; // più indietro: anche il caccia di testa entra da fuori schermo
+  for (const s of [1, -1]) planes.push({ bomber: false, lead, dir: Math.sign(lead.vx), turn: 0, x: lead.x + s * d, y: lead.y, vx: lead.vx, z: lead.z, hp, hp0: hp, cool: rnd(2.5, 3.5) });
+}
+function breakConvoy(lead) { // i superstiti tornano caccia normali da dove sono; chi è fuori schermo punta verso il centro
+  for (const p of planes) {
+    if (p.lead !== lead) continue;
+    p.lead = null; p.cool = rnd(1, 2); p.back = p.x < .05 || p.x > .95;
+    p.vx = (p.x < .05 ? 1 : p.x > .95 ? -1 : Math.sign(p.vx)) * rnd(.03, .1);
+  }
+}
+function addPlane() { // restituisce quanti intervalli occupa
   const bomber = Math.random() < Math.min(.4, .15 + pressure() / 300), dir = Math.random() < .5 ? 1 : -1;
+  if (!bomber && wantDiver()) { addDiver(); return 1; }
   const p = bomber
     ? { bomber, x: dir > 0 ? -.08 : 1.08, y: rnd(.1, .25), vx: dir * rnd(.06, .09), z: rnd(.3, .6), hp: 22, cool: 2 }
     : { bomber, x: rnd(.1, .9), y: rnd(.1, .45), vx: dir * rnd(.03, .1), z: 1, hp: 7, cool: rnd(1.5, 3) };
   p.hp *= 1 + (level - 1) * CFG.planeHpUp;
   p.hp0 = p.hp; planes.push(p);
+  if (!bomber || !wantConvoy()) return 1;
+  addConvoy(p); return CFG.convoyGap;
 }
 function fire(p) {
   const t = alive();
@@ -958,6 +1029,7 @@ function updateBoss(dt) {
 }
 function nextLevel() {
   boss = null; level++; levelTime = 0; phase = 'waves'; spawn = 2.5; midPick = false; pickWait = CFG.bossPause;
+  dived = false; convoyAt = -Infinity;
   guns.forEach(p => { if (p.life > 0) p.life = Math.min(p.max, p.life + p.max * CFG.levelHeal); });
   setTheme((level - 1) % THEMES.length, true);
   note(`Livello ${level}`, '#ffd166', .5, .42);
@@ -966,7 +1038,7 @@ function updateLevel(dt) {
   levelTime += dt;
   if (phase === 'waves') {
     if (levelTime >= CFG.waveTime) phase = 'clear';
-    else if ((spawn -= dt) <= 0) { addPlane(); spawn = Math.max(CFG.gapMin, CFG.gap - level * CFG.gapDown, 3.5 - pressure() / 40); }
+    else if ((spawn -= dt) <= 0) spawn = addPlane() * Math.max(CFG.gapMin, CFG.gap - level * CFG.gapDown, 3.5 - pressure() / 40);
   } else if (phase === 'clear') {
     if (!planes.length) { phase = 'calm'; calm = CFG.calm; }
   } else if (phase === 'calm') {
@@ -979,12 +1051,19 @@ function update(dt) {
   time += dt;
   updateLevel(dt);
   for (const p of planes) {
-    p.x += p.vx * dt;
-    if (!p.bomber) {
-      p.z -= dt * .11;
-      if (p.x < .05 || p.x > .95) p.vx = -p.vx;
+    if (p.diver) flyDiver(p, dt);
+    else {
+      p.x += p.vx * dt;
+      if (p.lead) { if (p.x > 0 && p.x < 1) announce('convoy', 'Bombardiere scortato!'); }
+      else if (!p.bomber) {
+        if (p.turn < 1) p.turn = Math.min(1, p.turn + dt * 2); // virata dopo la rottura, solo per il disegno
+        p.z -= dt * .11;
+        const out = p.x < .05 || p.x > .95;
+        if (p.back) p.back = out; // superstite della scorta che sta rientrando: non rimbalza
+        else if (out) p.vx = -p.vx;
+      }
+      if ((p.cool -= dt) <= 0 && p.x > .05 && p.x < .95) { fire(p); p.cool = p.bomber ? 2.8 : p.lead ? rnd(CFG.convoyFire, CFG.convoyFire + 1) : rnd(1.6, 2.6); }
     }
-    if ((p.cool -= dt) <= 0 && p.x > .05 && p.x < .95) { fire(p); p.cool = p.bomber ? 2.8 : rnd(1.6, 2.6); }
     if (p.hp < p.hp0 * .6 && Math.random() < dt * 25) { // colpito: perde fumo
       const r = radius(p);
       part({ kind: 'dark', x: p.x * W + rnd(-r, r) * .2, y: p.y * H, r: r * .25, grow: r * .7, life: 1.4, vx: 8 * u, vy: -10 * u, a: .6 });
@@ -1099,7 +1178,10 @@ function update(dt) {
     if (w.y > .86 - .14 * w.z) { w.done = 1; boom(w.x, w.y, r * 1.2, { dust: true, debris: 3 }); }
   }
   wrecks = wrecks.filter(w => !w.done);
-  planes = planes.filter(p => p.hp > 0 && p.x > -.15 && p.x < 1.15 && p.z > .08);
+  planes = planes.filter(p => { // via solo chi sta uscendo; la scorta in formazione esce insieme al bombardiere
+    const q = p.lead || p, m = .15 + (q.convoy ? convoyStep(q) : 0);
+    return p.hp > 0 && p.z > .08 && (q.vx < 0 ? q.x > -m : q.x < 1 + m);
+  });
   shots = shots.filter(s => s.hp > 0);
   crates = crates.filter(c => c.hp > 0);
   if (!alive().length) { state = 'over'; overAt = performance.now(); saveScore(); }
@@ -1114,9 +1196,11 @@ function inDome(s) {
 }
 function killPlane(p) {
   const r = radius(p);
-  p.hp = 0; addScore(p.bomber ? 300 : 100);
+  p.hp = 0; addScore(p.bomber ? 300 : p.diver ? CFG.diverPoints : 100);
+  if (p.convoy) breakConvoy(p);
   boom(p.x, p.y, r * 1.1, { debris: p.bomber ? 8 : 5 }); playPlaneBoom(p);
-  wrecks.push({ bomber: p.bomber, x: p.x, y: p.y, z: p.z, vx: p.vx * .7, vy: -.02, rot: 0, spin: rnd(-1.6, 1.6) * (p.bomber ? .35 : 1), burn: 1 });
+  wrecks.push({ bomber: p.bomber, x: p.x, y: p.y, z: p.z, vx: p.vx * .7, vy: -.02, rot: 0, spin: rnd(-1.6, 1.6) * (p.bomber ? .35 : 1), burn: 1,
+    diver: p.diver, phi: p.phi, age: p.age, dir: p.dir, turn: p.turn }); // il relitto conserva l'assetto del momento
   shake = Math.max(shake, 3);
   if (Math.random() < (p.bomber ? CFG.crateBomber : CFG.crateFighter)) dropCrate(p.x, p.y);
 }
@@ -1261,17 +1345,61 @@ function drawBomber(r, dir) { // bombardiere visto di fianco
   nacelle(r * .28, r * .2, 1);
 }
 
+function drawFighterSide(r, dir) { // caccia di scorta visto di fianco, in formazione
+  g.scale(dir, 1);
+  const mark = livery().mark, pts = a => a.map(([x, y]) => [x * r, y * r]);
+  poly(C('#424a3c'), pts([[-.82, -.1], [-1.08, -.46], [-1.28, -.46], [-1.22, -.04]])); // deriva
+  if (mark) poly(mark, pts([[-.964, -.3], [-1.022, -.38], [-1.269, -.38], [-1.257, -.3]]));
+  g.fillStyle = grad(0, -r * .35, 0, -r * .18, '#e6f3f7', '#56788a'); // tettuccio
+  g.beginPath(); g.ellipse(r * .08, -r * .18, r * .26, r * .17, 0, Math.PI, 0); g.fill();
+  g.fillStyle = grad(0, -r * .24, 0, r * .24, C('#a3ab97'), C('#5d6553'), C('#272c23')); // fusoliera
+  g.beginPath(); g.moveTo(r * 1.12, -r * .02);
+  g.bezierCurveTo(r * 1.08, -r * .2, r * .8, -r * .24, r * .5, -r * .22);
+  g.lineTo(-r * .9, -r * .1); g.lineTo(-r * 1.2, -r * .08); g.lineTo(-r * 1.2, r * .02);
+  g.quadraticCurveTo(-r * .5, r * .2, r * .3, r * .22);
+  g.bezierCurveTo(r * .8, r * .24, r * 1.1, r * .16, r * 1.12, -r * .02); g.fill();
+  if (mark) poly(mark, pts([[-.78, -.11], [-.64, -.122], [-.64, .09], [-.78, .075]]));
+  oval(-r * 1.08, -r * .06, r * .22, r * .035, C('#3a4135')); // stabilizzatore
+  poly(grad(0, r * .06, 0, r * .3, C('#7d8571'), C('#3c4236')), pts([[.42, .06], [.02, .3], [-.28, .3], [-.12, .08]])); // ala vicina
+  oval(r * 1.18, -r * .02, r * .03, r * .42, 'rgba(225,228,226,.22)'); disc(r * 1.16, -r * .02, r * .07, '#8a6a1c'); // elica e ogiva
+}
+
+function drawDiver(r, q) { // caccia in picchiata: pianta a croce col muso verso +y, accorciata di q; il contorno lo stacca da ogni cielo
+  const pts = (a, s = 1) => a.map(([x, y]) => [x * s * r, y * q * r]), k = Math.abs(q), mark = livery().mark;
+  const edged = (color, a) => { poly(color, a); g.closePath(); g.stroke(); };
+  g.strokeStyle = '#141712'; g.lineWidth = Math.max(1, r * .05); g.lineJoin = 'round';
+  for (const s of [-1, 1]) { // piani di coda e ali
+    edged(C('#a3ab97'), pts([[.04, -.82], [.52, -.98], [.54, -1.12], [.04, -1.16]], s));
+    edged(grad(0, r * .52 * q, 0, -r * .08 * q, C('#b6bea9'), C('#a3ab97'), C('#6b725f')), pts([[.12, .52], [.55, .5], [1.38, .18], [1.42, .02], [1.3, -.08], [.55, 0], [.12, -.06]], s));
+    if (mark) poly(mark, pts([[1.02, .319], [1.2, .249], [1.2, -.067], [1.02, -.05]], s));
+  }
+  edged(grad(-r * .17, 0, r * .17, 0, C('#5d6553'), C('#b6bea9'), C('#5d6553')), pts([[.1, 1.02], [.17, .72], [.16, .1], [.06, -1.18], [-.06, -1.18], [-.16, .1], [-.17, .72], [-.1, 1.02]]));
+  disc(0, r * .85 * q, r * .2, C('#596150')); g.stroke(); // cofano
+  if (q >= 0) { // dall'alto: tettuccio e deriva
+    oval(0, r * .22 * q, r * .09, r * .26 * k, grad(0, r * .48 * q, 0, -r * .04 * q, '#e6f3f7', '#56788a'));
+    line(0, -r * .72 * q, 0, -r * 1.22 * q, C('#272c23'), r * .05);
+  } else for (const s of [-1, 1]) oval(s * r * .5, r * .3 * q, r * .08, r * .2 * k, C('#3a4135')); // dal basso: carrelli
+  oval(0, r * 1.05 * q, r * .42, r * Math.max(.05, .42 * Math.sqrt(1 - q * q)), 'rgba(225,228,226,.22)'); // elica
+  disc(0, r * 1.05 * q, r * .08, '#d8a53c');
+}
+
 // Gli aerei sono disegnati a parte e velati di foschia in base alla distanza
 function drawPlane(p) {
   const r = radius(p), S = Math.ceil(r * 3.8 * DPR);
   if (scratch.width < S) scratch.width = scratch.height = S;
-  sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, S, S);
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, S + 2, S + 2); // anche oltre il bordo: lì restava traccia degli aerei più grandi
   const main = g; g = sg;
   g.setTransform(DPR, 0, 0, DPR, S / 2, S / 2);
   if (p.rot) g.rotate(p.rot);
-  if (p.bomber) drawBomber(r, p.vx > 0 ? 1 : -1); else { g.rotate(-p.vx * 2.5); drawFighter(r); }
+  if (p.bomber) drawBomber(r, p.vx > 0 ? 1 : -1);
+  else if (p.diver) { const [a, q] = diverPose(p); g.rotate(a); drawDiver(r, q); }
+  else {
+    const k = p.turn ?? 1; g.rotate(-p.vx * 2.5 * k);
+    if (k < 1) g.scale(Math.max(.3, Math.abs(Math.cos(Math.PI * k))), 1); // scorta: di fianco in formazione, vira di fronte dopo la rottura
+    if (k < .5) drawFighterSide(r, p.dir); else drawFighter(r);
+  }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop';
-  const haze = Math.max(0, p.z - .25) * .7;
+  const haze = Math.max(0, p.z - .25) * (p.diver ? .35 : .7);
   if (haze) { g.fillStyle = `rgba(165,158,180,${haze})`; g.fillRect(0, 0, S, S); }
   if (p.burn) { g.fillStyle = 'rgba(25,18,12,.55)'; g.fillRect(0, 0, S, S); }
   g.globalCompositeOperation = 'source-over';

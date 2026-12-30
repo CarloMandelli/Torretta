@@ -1,6 +1,6 @@
 # Torretta: specifica
 
-Descrive il comportamento della versione **1.0.33** (commit `2eef39c`), ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11 e §13 contengono le indicazioni a schermo pubblicate (nel §13 è segnata una correzione ancora da pubblicare); il §12 ciò che è approvato ma **non ancora pubblicato**.
+Descrive il comportamento della versione **1.0.34** (commit `db81bd4`), ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11 e §13 contengono le indicazioni a schermo pubblicate; il §12 ciò che è approvato ma **non ancora pubblicato**.
 
 ## 1. Partita e schermo
 - Un tocco sulla schermata iniziale avvia la partita.
@@ -100,7 +100,7 @@ I bonus attivi si vedono ai lati del punteggio, come icone con l'anello del temp
 - Se il browser non permette il salvataggio, si gioca comunque.
 
 ## 11. Indicazioni a schermo pubblicate
-**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **Non ancora approvata:** #21, plancia della torretta, provata nella 1.0.33: altezza approvata, sovrapposizione con le armi da correggere (§13).
+**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **In attesa della prova dell'utente:** #21, plancia della torretta, corretta nella 1.0.34; altezza già approvata (§13).
 
 Misure in pixel CSS (`W` × `H`), da verificare a 568×320, 667×375, 844×390 e 932×430. «Riposo» = mirini nella posizione di inizio partita (32% e 68% in orizzontale, 42% in verticale).
 
@@ -126,7 +126,7 @@ Icone rotonde ai lati del punteggio, alla sua altezza, ciascuna con un anello ch
 ## 12. Approvato, non ancora pubblicato
 
 ### 12.1 Scheda #5: nuovi nemici per livello
-Stato al 2026-12-30: sviluppata sulla 1.0.33, **non pubblicata**; verifica del tester e calcolo del criterio 5.21 in corso. Il confronto resta con la 1.0.32: la 1.0.33 cambia solo la grafica.
+Stato al 2026-12-30: sviluppata sulla 1.0.33, **non pubblicata**. Bilanciamento accettato, con una deroga al criterio 5.21 (esito sotto il criterio); si pubblica dopo la conferma del tester e il riporto sulla 1.0.34. Il confronto resta con la 1.0.32: 1.0.33 e 1.0.34 cambiano solo la grafica.
 
 Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere scortato** dal livello 3. Prendono il posto di una parte degli aerei attuali, non si aggiungono. Compaiono solo durante le ondate. Livello 1, boss, scorta del boss, caccia e bombardieri normali restano come sono.
 
@@ -215,15 +215,14 @@ Script Node fuori dal repository, che esegue la logica vera di `index.html` nell
 - **5.19 Danni per livello.** Nella prova 5.17 si confrontano i danni medi delle ondate con la 1.0.32, a ogni livello dal 2 al 12. *Debole:* entro ±15%, e ai livelli 2 e 3 l'aumento non supera il 10%; nessuna tolleranza assoluta. *Medio e buono:* la differenza non supera il maggiore tra il 15% e 10 punti di vita (somma delle due armi), meno di una picchiata non contrastata (14).
 - **5.20 Giocatore debole.** La quota di partite del debole finite al livello 2 o al 3 non aumenta di oltre 5 punti percentuali, per ciascuno dei due livelli.
 - **5.21 Crescita lineare.** Solo per il debole, nella prova 5.17. Per ogni versione si calcola la retta di regressione (minimi quadrati, livelli con lo stesso peso) dei danni medi ai livelli 2-10; lo scarto S è la massima distanza assoluta dalla retta, in percentuale della media dei nove danni medi di quella versione. La differenza ΔS (nuova meno 1.0.32) si riporta con l'intervallo di confidenza al 95%. *Rispettato* se l'estremo superiore non supera +5 punti percentuali; *non rispettato* se l'estremo inferiore li supera; altrimenti *non concluso*: si raddoppiano le ondate, fino a 12.000 per livello e versione, e se resta tale decide il product owner. S misura solo la forma della crescita; l'entità dei danni la controlla il 5.19. Medio e buono subiscono danni quasi nulli, su cui la retta non è significativa: per loro valgono 5.18, 5.19 e 5.22.
+  - *Esito (2026-12-30, 12.000 ondate per livello e versione):* **non concluso, accettato in deroga.** S da 39,59% a 42,60%; ΔS +3,02, intervallo da +1,18 a +5,05, cioè 0,05 oltre il limite. La deroga vale solo per questi valori di `CFG`; formula e limite restano invariati. Motivi in `docs/decisioni.md`.
 - **5.22 Punteggio.** Punti medi per livello, nella prova 5.17, entro ±15% della 1.0.32.
 - **5.23 Resoconto.** Tabella con valori scelti, parametri dei giocatori, risultati delle due versioni e criteri non rispettati. Se nessuna combinazione negli intervalli li rispetta, non si pubblica: la domanda torna al product owner.
 
 **Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono, che giudica aspetto e difficoltà: la simulazione confronta le due versioni, non sostituisce un giocatore vero.
 
 ## 13. Plancia della torretta (scheda #21)
-**Pubblicata nella 1.0.33 e provata dall'utente: altezza approvata, scheda non ancora approvata.**
-
-**Correzione richiesta, non ancora pubblicata.** Nella 1.0.33 un frontale di metallo e la targa del boss passano davanti alle armi e le nascondono in parte quando ruotano verso il centro. Le armi devono invece stare sempre davanti. La descrizione e i criteri che seguono comprendono già la correzione (21.8, 21.9, 21.10, 21.11, 21.12, 21.16).
+**Correzione pubblicata nella 1.0.34 (commit `db81bd4`), in attesa della prova dell'utente.** L'altezza è già approvata (prova della 1.0.33). Nella 1.0.33 un frontale di metallo e la targa del boss nascondevano in parte le armi che ruotavano verso il centro; ora le armi stanno sempre davanti (21.10).
 
 Soluzione scelta dall'utente (proposta 2), **con altezza inferiore** a quella dell'immagine. Sostituisce il riquadro scuro della 1.0.32. Cambia solo la grafica: `CFG`, controlli e suoni restano uguali. Misure e «riposo» come nel §11.
 

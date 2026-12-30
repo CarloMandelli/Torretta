@@ -56,11 +56,15 @@ Besides guns, hits and explosions, some sounds warn you: bombs whistle on the si
 | Target | Points |
 |---|---|
 | Fighter (flies towards you, shoots bullets) | 100 |
+| Diving fighter (from level 2) | 150 |
 | Bomber (crosses the sky, drops bombs) | 300 |
 | Bullet or bomb shot down | 20 |
 | Rocket shot down (from level 2) | 40 |
 | Bonus crate opened | 50 |
 | Boss defeated | 2,000 |
+
+- **From level 2, some fighters attack in a dive.** They appear high up, seen from above, and turn their nose towards one of your guns. Then they dive, trailing thin streaks from the wing tips, fire two bullets and pull up over your head. Shoot them down before they fire, or shoot the bullets.
+- **From level 3, some bombers have an escort**: two fighters, one in front and one behind, which fire less often while in formation. If you shoot the bomber down first, the fighters break formation and attack as usual.
 
 Bombs, and then rockets, deal much more damage than bullets, so shoot them down first. The shield only halves their damage.
 
