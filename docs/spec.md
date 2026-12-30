@@ -1,6 +1,6 @@
 # Torretta: specifica
 
-Descrive il comportamento della versione **1.0.36**, ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11, §13 e §14 contengono le indicazioni a schermo pubblicate, il §12 i nuovi nemici pubblicati. Al momento nessuna funzione descritta qui è approvata ma non ancora pubblicata.
+Descrive il comportamento della versione **1.0.37**, ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11, §13 e §14 contengono le indicazioni a schermo pubblicate, il §12 i nuovi nemici pubblicati: tutti approvati dall'utente. **Il §15, classifica globale, è pubblicato e in attesa della prova dell'utente.** Nessuna funzione descritta qui è approvata ma non ancora pubblicata.
 
 ## 1. Partita e schermo
 - Un tocco sulla schermata iniziale avvia la partita.
@@ -98,12 +98,13 @@ I bonus attivi si vedono ai lati del punteggio, come icone con l'anello del temp
 
 ## 10. Punteggi e audio
 - Ogni partita finita si salva nel browser con punteggio, livello, data e ora.
-- A fine partita: le tre migliori, più quella appena giocata se ne è fuori.
+- A fine partita, a sinistra, «I tuoi punteggi»: le tre partite migliori, più quella appena giocata se ne è fuori, con punteggio, livello e data corta `gg/mm`. A destra la classifica globale (§15).
 - Il pulsante Audio (schermate iniziale e finale) ricorda la scelta.
 - Se il browser non permette il salvataggio, si gioca comunque.
+- L'elenco delle proprie partite resta solo nel browser. Al server della classifica globale vanno punteggio e livello delle partite iniziate con la connessione, con un codice casuale (§15).
 
 ## 11. Indicazioni a schermo pubblicate
-**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **In attesa della prova dell'utente:** #21, plancia della torretta, corretta nella 1.0.34; altezza già approvata (§13). Sono da provare anche la #5, nuovi nemici (§12), e la #23, livello sulle carte delle promozioni (§14).
+**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **Approvate dopo la prova della 1.0.36 (2026-12-30):** #21, plancia della torretta (§13), #5, nuovi nemici (§12), e #23, livello sulle carte delle promozioni (§14). **In attesa della prova dell'utente:** #24, classifica globale (§15), nella 1.0.37.
 
 Misure in pixel CSS (`W` × `H`), da verificare a 568×320, 667×375, 844×390 e 932×430. «Riposo» = mirini nella posizione di inizio partita (32% e 68% in orizzontale, 42% in verticale).
 
@@ -129,7 +130,7 @@ Icone rotonde ai lati del punteggio, alla sua altezza, ciascuna con un anello ch
 ## 12. Nuovi nemici pubblicati
 
 ### 12.1 Scheda #5: nuovi nemici per livello
-**Pubblicata nella 1.0.35 (commit `d2e0dfc`), in attesa della prova dell'utente.** Bilanciamento accettato dal product owner, con una deroga al criterio 5.21, che resta **non concluso** (esito sotto il criterio). Il confronto è con la 1.0.32: 1.0.33 e 1.0.34 cambiano solo la grafica. In questo paragrafo «come prima» significa come nelle versioni fino alla 1.0.34.
+**Pubblicata nella 1.0.35 (commit `d2e0dfc`) e approvata dall'utente dopo la prova della 1.0.36 (2026-12-30).** Bilanciamento accettato dal product owner, con una deroga al criterio 5.21, che resta **non concluso** (esito sotto il criterio). Il confronto è con la 1.0.32: 1.0.33 e 1.0.34 cambiano solo la grafica. In questo paragrafo «come prima» significa come nelle versioni fino alla 1.0.34.
 
 Due nemici: il **caccia in picchiata** dal livello 2 e il **bombardiere scortato** dal livello 3. Prendono il posto di una parte degli altri aerei, non si aggiungono. Compaiono solo durante le ondate. Livello 1, boss, scorta del boss, caccia e bombardieri normali sono come prima.
 
@@ -227,10 +228,10 @@ Script Node fuori dal repository, che esegue la logica vera di `index.html` nell
 - **5.22 Punteggio.** Punti medi per livello, nella prova 5.17, entro ±15% della 1.0.32.
 - **5.23 Resoconto.** Tabella con valori scelti, parametri dei giocatori, risultati delle due versioni e criteri non rispettati. Se nessuna combinazione negli intervalli li rispetta, non si pubblica: la domanda torna al product owner.
 
-**Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono, che giudica aspetto e difficoltà: la simulazione confronta le due versioni, non sostituisce un giocatore vero.
+**Conclusione.** Scheda conclusa: l'utente l'ha approvata dopo la prova sul telefono. Il criterio 5.21 resta non concluso, accettato in deroga.
 
 ## 13. Plancia della torretta (scheda #21)
-**Correzione pubblicata nella 1.0.34 (commit `db81bd4`), in attesa della prova dell'utente.** L'altezza è già approvata (prova della 1.0.33). Nella 1.0.33 un frontale di metallo e la targa del boss nascondevano in parte le armi che ruotavano verso il centro; ora le armi stanno sempre davanti (21.10).
+**Corretta nella 1.0.34 (commit `db81bd4`) e approvata dall'utente dopo la prova della 1.0.36 (2026-12-30).** L'altezza era già approvata (prova della 1.0.33). Nella 1.0.33 un frontale di metallo e la targa del boss nascondevano in parte le armi che ruotavano verso il centro; ora le armi stanno sempre davanti (21.10).
 
 Soluzione scelta dall'utente (proposta 2), **con altezza inferiore** a quella dell'immagine. Sostituisce il riquadro scuro della 1.0.32. Cambia solo la grafica: `CFG`, controlli e suoni restano uguali. Misure e «riposo» come nel §11.
 
@@ -268,12 +269,12 @@ Le altezze si misurano dal bordo inferiore dello schermo al punto più alto del 
 - **21.15 Pulizia.** Non resta il riquadro scuro della 1.0.32 né testo dei potenziamenti sotto il punteggio. Le scritte temporanee (per esempio «Corazza!») restano come oggi.
 - **21.16 Caso limite.** Su ogni schermo di riferimento: punteggio `999999`, cinque bonus, cinque potenziamenti al livello 3 ed Emergenza pronta, boss in primo piano. Ad armi a riposo valgono insieme i criteri sopra e quelli della #22; con le armi puntate verso il centro vale il 21.10.
 
-**Conclusione.** L'altezza è approvata e non va cambiata. La scheda è conclusa solo quando l'utente ha provato la correzione sul telefono e l'ha approvata.
+**Conclusione.** Scheda conclusa: l'utente l'ha approvata dopo la prova sul telefono. L'altezza non va cambiata.
 
 ## 14. Carte delle promozioni
 
 ### 14.1 Scheda #23: livello più chiaro sulle carte delle promozioni
-**Pubblicata nella 1.0.36, in attesa della prova dell'utente**, che ne ha approvato la realizzazione il 2026-12-30. Sostituisce «Livello N di 3», che indicava il livello da raggiungere ma poteva sembrare quello già posseduto. Resta da provare sul telefono la resa della freccia.
+**Pubblicata nella 1.0.36 e approvata dall'utente dopo la prova (2026-12-30).** Sostituisce «Livello N di 3», che indicava il livello da raggiungere ma poteva sembrare quello già posseduto.
 
 | Potenziamento sulla carta | Scritta |
 |---|---|
@@ -289,7 +290,143 @@ Le altezze si misurano dal bordo inferiore dello schermo al punto più alto del 
 - **23.5 Spazio.** A 568×320 e 844×390, con tre carte e per tutti e sei i potenziamenti, la scritta sta per intero dentro la carta, su una riga, e non si sovrappone alla descrizione. Distanza minima misurata dal tester: 27 px a 568×320, 62 px a 844×390.
 - **23.6 Nessun altro effetto.** `CFG` e logica delle promozioni invariati: momenti, numero e scelta delle carte, effetti e attesa di 0,7 s.
 
-**Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono, freccia compresa.
+**Conclusione.** Scheda conclusa: l'utente l'ha approvata dopo la prova sul telefono.
+
+## 15. Classifica globale di tutti i giocatori (scheda #24)
+**Pubblicata nella 1.0.37, in attesa della prova dell'utente sul telefono.** Il server è su Cloudflare. Prima della pubblicazione, il 2026-12-30, l'utente ha approvato le immagini (pagina divisa in due e avviso, con i riquadri delle classifiche che si adattano al numero di righe) e la frase sulla privacy della schermata iniziale. Provenienza delle regole: **[U]** decisione dell'utente; **[O]** proposta dell'orchestratore a cui l'utente non ha obiettato, da confermare alla prova; **[PO]** scelta minore del product owner.
+
+### 15.1 Regole
+**Giocatore**
+- [U] Non si chiede alcun nome o dato. Il gioco genera un identificativo univoco casuale, mai mostrato a nessuno.
+- [PO] L'identificativo sta nel `localStorage`, si crea alla prima partita e viaggia solo verso il server. Le risposte del server non contengono identificativi, nemmeno il proprio: la riga del giocatore è solo contrassegnata.
+- [U] Ogni giocatore compare una volta sola.
+- [O] Conta il suo punteggio migliore. A parità sta davanti chi l'ha fatto prima. [PO] Fa fede l'ora di ricezione del server; un punteggio uguale al proprio migliore non lo sostituisce.
+- [O] Si parte da zero: i punteggi già salvati nel browser restano nella parte personale e non si importano.
+
+**Che cosa si vede a fine partita**
+- [U] La pagina è divisa in due parti: personale e globale. Personale a sinistra, globale a destra.
+- [U] Il riquadro di ciascuna classifica si adatta al numero di righe: con poche righe è più basso, senza spazio vuoto in fondo.
+- [O] Parte personale: le righe del §10, con la data corta giorno/mese. Fino alla 1.0.36 mostravano data e ora.
+- [O] Riga globale: posizione, punteggio, livello e «Tu» sulla propria. [PO] Livello e punteggio sono quelli della partita migliore; la propria riga è evidenziata.
+- [U] Si vedono i primi 10 e il numero totale di giocatori in classifica. Chi è fuori dai 10 vede anche la propria riga, quella del giocatore precedente e quella del successivo.
+- [PO] Il totale conta solo chi ha almeno un punteggio registrato. Un separatore compare solo se tra due righe consecutive manca almeno una posizione.
+
+**Partita e invio**
+- [O] A ogni avvio, anche con «Tocca per rigiocare», il gioco chiede al server un **gettone di partita** firmato, monouso e legato al giocatore. La partita parte subito, senza aspettarlo.
+- [U] Se la partita inizia senza connessione, un avviso dice che il punteggio non verrà registrato. [O] Non blocca il gioco e si ripete a fine partita.
+- [PO] Il testo dipende da ciò che dichiara il dispositivo quando l'avviso compare, e a fine partita è lo stesso:
+  - senza rete: «Senza connessione: il punteggio non entrerà nella classifica globale»;
+  - in rete, ma il server non risponde o dà errore: «Classifica non raggiungibile: il punteggio non entrerà nella classifica globale».
+- [PO] L'avviso è immediato se il dispositivo si dichiara senza rete o se la richiesta fallisce subito; altrimenti si aspetta il server per 5 s. Un gettone arrivato dopo si scarta: l'avviso resta vero.
+- [O] Una partita iniziata senza gettone non si invia mai, anche se la connessione torna.
+- [O] Se la connessione manca solo alla fine, il punteggio si invia appena possibile. [PO] Resta in attesa nel `localStorage` con il suo gettone; si riprova al ritorno della rete, alla riapertura del gioco e alla fine di ogni partita. Se le partite in attesa sono più d'una, si tiene solo la migliore.
+- [PO] Il gettone vale 7 giorni. Lo stesso invio ripetuto, per esempio perché la risposta si è persa, dà lo stesso esito senza registrare due volte.
+- [O] Il server controlla che il punteggio sia plausibile per il tempo trascorso (§15.3) e limita gli invii. [PO] Al massimo 60 gettoni l'ora per giocatore; un eventuale limite per rete lo definisce l'architetto, abbastanza largo per più persone sulla stessa connessione.
+
+**Tecnologia e privacy**
+- [U] Cloudflare, Workers e D1, con il piano gratuito.
+- [PO] Nessun costo possibile: esaurite le quote gratuite la classifica non risponde, il gioco continua. Le quote le verifica l'architetto sulla documentazione aggiornata.
+- [PO] `index.html` resta un solo file senza librerie. Il codice del server sta a parte nel repository; la chiave di firma è un segreto di Cloudflare, mai nel repository. Le prove usano un database separato.
+- [U] Nota sulla privacy nella schermata iniziale, con questo testo esatto: «Classifica globale: inviamo punteggio, livello e un codice casuale. Niente nome né email.»
+- [PO] Restano da discutere nella #25, senza bloccare la #24: cancellazione dei propri dati, possibilità di non partecipare, informativa completa.
+- [PO] Il README riporta in breve questi fatti, che anche l'informativa dovrà rispettare:
+  - si conservano un'impronta del codice casuale, il punteggio migliore, il livello e la data;
+  - i dati di ogni partita (gettone, punteggio, livello, ore) restano nel database fino a **8 giorni**: il gettone scade dopo 7 e la pulizia è giornaliera. Le copie di ripristino di Cloudflare possono conservarli per altri 7 giorni;
+  - Cloudflare tratta l'indirizzo IP per far funzionare il servizio e limitare gli abusi; il gioco non lo salva nel database.
+
+### 15.2 Casi limite
+| Caso | Comportamento |
+|---|---|
+| Nei primi 10, anche 10º | 10 righe al massimo, la propria evidenziata; nessuna riga in più |
+| 11º | Primi 10, poi 11º (Tu) e 12º. Il precedente è già il 10º: non si ripete, nessun separatore |
+| 12º | Primi 10, poi 11º, 12º (Tu) e 13º, senza separatore |
+| Dal 13º in poi | Primi 10, separatore, precedente, Tu, successivo |
+| Ultimo | Nessuna riga dopo la propria |
+| Meno di 10 giocatori | Solo le righe esistenti, nessuna riga vuota; con uno solo «1 giocatore in classifica» |
+| Caricamento | La parte personale compare subito; a destra «Caricamento…» |
+| Errore, o nessuna risposta entro 10 s | A destra «Classifica non disponibile». Se il punteggio è in attesa: «Il punteggio verrà inviato appena possibile» |
+| Partita senza gettone | Avviso ripetuto; se il server risponde si vede comunque la classifica, con la propria riga se si è già registrati |
+| Punteggio inferiore al proprio migliore | La propria riga non cambia; sotto, «Il tuo migliore resta N» |
+| Punteggio respinto | «Punteggio non registrato»; il migliore precedente resta |
+| `localStorage` non disponibile | Si gioca, ma non si invia nulla: un codice nuovo a ogni visita farebbe comparire lo stesso giocatore più volte. Avviso all'inizio e alla fine: «Questo browser non salva i dati: il punteggio non entrerà nella classifica globale». La classifica si vede senza la propria riga |
+| Si rigioca prima della risposta | L'invio prosegue; la risposta non copre la nuova partita |
+| Gioco chiuso a metà partita | Nessun punteggio; il gettone scade inutilizzato |
+
+### 15.3 Controllo di plausibilità
+`T` = secondi tra l'emissione del gettone e l'arrivo del punteggio, sull'orologio del server; `L` = livello raggiunto; `P` = punteggio.
+
+**Limiti ricavati con certezza dal codice**
+- Il tempo di gioco non supera mai quello reale: ogni fotogramma avanza al massimo del tempo trascorso; pause e carte lo allungano soltanto.
+- Un livello completato dura almeno **106,5 s**: ondate 90, tregua 5, arrivo del boss 8, caduta 3,5. Si aggiungono gli ultimi aerei e lo scontro, non contati.
+- Ogni livello completato dà almeno i 2.000 punti del boss.
+- Tutti i punti sono multipli di 10, anche raddoppiati.
+
+| Controllo | Regola |
+|---|---|
+| Formato | `L` intero ≥ 1; `P` intero ≥ 0 e multiplo di 10 |
+| Tempo minimo | `T + 10 ≥ 106,5 × (L − 1)`. I 10 s coprono il gettone emesso fino a 5 s dopo l'avvio |
+| Punti minimi | `P ≥ 2.000 × (L − 1)` |
+| Punti massimi | `P ≤ 26.000 × L + 1.500 × L × (L − 1) + (100 + 10 × L) × max(0, T − 106,5 × L)` |
+
+**Il massimo è misurato, non dimostrato.** Dipende dal caso (tipo di aerei, casse, Punti doppi) e dalla durata dello scontro: il boss non ha limite di tempo e i suoi colpi abbattuti danno punti, sempre più in fretta con il livello. Da qui il termine legato a `T`.
+
+L'architetto lo ha misurato con la logica della 1.0.36, controllando il punteggio ogni 5 s nel caso di tempo peggiore. Quota = punteggio in percentuale del massimo; il limite di CG.17 è 70%.
+
+| Giocatore simulato (844×390) | Partite | Quota massima, formula provvisoria | Quota massima, formula attuale |
+|---|---|---|---|
+| Buono | 1.000 | 71,7% | 64,7% |
+| Quasi perfetto | 1.000 | 65,7% | 59,8% |
+| Quasi perfetto, boss prolungato | 200 | 53,6% | 43,9% |
+| Buono, boss prolungato | 200 | 55,7% | 49,3% |
+
+- La formula provvisoria (23.000 per livello, 150 al secondo) superava il 70% con il giocatore buono ed è stata sostituita. Nessuna partita respinta con nessuna delle due.
+- **Limite della misura:** le partite con il boss prolungato si fermano a 2 ore simulate; 91 su 200 (quasi perfetto) e 25 su 200 (buono) non erano finite. Oltre le 2 ore non c'è una misura. I giocatori simulati non coprono ogni strategia umana: il margine del 30% serve a questo.
+- Dati completi in `docs/architettura.md`.
+
+Per abbassare i coefficienti serve ripetere la prova. Se cambiano i punti o i tempi in `CFG`, i limiti del server si aggiornano prima di pubblicare il gioco e accettano anche la versione precedente, che può essere ancora aperta su qualche telefono.
+
+### 15.4 Criteri di accettazione
+Misure a 568×320, 667×375, 844×390 e 932×430.
+
+**Classifica**
+- **CG.1 Una volta sola.** Dopo 5 partite dello stesso giocatore, con punteggi diversi, il database ha una sola riga per lui, con il migliore e il livello di quella partita; il totale cresce di 1.
+- **CG.2 Ordine.** Punteggio decrescente; a parità, prima quello registrato prima. Ripetere il proprio migliore non cambia la posizione.
+- **CG.3 Righe.** Con 1, 9, 10, 11, 12, 13 e 50 giocatori, e il giocatore in ogni posizione possibile, le righe sono quelle del §15.2: nessuna ripetuta, posizioni e totale esatti.
+- **CG.4 Riservatezza.** L'identificativo non compare a schermo, negli indirizzi delle richieste o nelle risposte del server. Ha almeno 122 bit casuali, da un generatore crittografico.
+- **CG.5 Da zero.** Con vecchi punteggi nel browser, al primo avvio non ne parte nessuno.
+
+**Pagina di fine partita**
+- **CG.6 Spazio.** Con il caso più pieno (13 righe, separatore, totale, posizioni a quattro cifre, punteggi a sei cifre, livello a due) tutto è visibile senza scorrere, senza sovrapposizioni tra le due parti, il pulsante Audio e «Tocca per rigiocare». Testi di almeno 11 px.
+- **CG.19 Riquadri adattati alle righe.** Con 1, 2, 3 e 4 righe personali e con 1, 4, 10, 12 e 13 righe globali, con e senza separatore e messaggio, e negli stati senza righe: ogni riquadro finisce al massimo 12 px sotto il suo ultimo testo o riga, con lo stesso margine (±2 px) in tutti i casi, e nulla ne esce. Il bordo superiore e l'altezza delle righe non cambiano con il numero di righe, nemmeno quando la classifica arriva dopo «Caricamento…». «Tocca per rigiocare» e il pulsante Audio non si spostano.
+- **CG.7 Parte personale.** Stesse partite, nello stesso ordine, della 1.0.36, con data `gg/mm`; compare subito, anche senza rete.
+- **CG.8 Stati.** Ogni caso del §15.2 mostra il testo indicato. Nessun errore blocca il gioco o impedisce di rigiocare.
+
+**Connessione**
+- **CG.9 Avvio.** La partita parte al tocco con la stessa prontezza della 1.0.36, con server veloce, lento o assente.
+- **CG.10 Avviso.** Dispositivo che si dichiara senza rete: «Senza connessione: …» entro 1 s dall'avvio. Dispositivo in rete: «Classifica non raggiungibile: …», entro 1 s dal fallimento se la richiesta fallisce prima dei 5 s (server spento o risposta di errore), tra 5 e 6 s dall'avvio se nessuno risponde. I testi sono quelli interi del §15.1. L'avviso resta almeno 4 s, non ferma il gioco, non intercetta i tocchi, non copre punteggio e barre della vita, e si ripete a fine partita. Con il gettone ricevuto in tempo non compare.
+- **CG.11 Senza gettone.** Partita iniziata senza rete e finita con la rete: nessun invio, né allora né dopo.
+- **CG.12 Rete persa alla fine.** Partita iniziata con gettone e finita senza rete: il punteggio si registra una sola volta al ritorno della rete, anche dopo aver chiuso e riaperto il gioco, entro 7 giorni.
+
+**Server**
+- **CG.13 Gettone.** Respinti: firma alterata, gettone scaduto, di un altro giocatore o già usato con un punteggio diverso. Lo stesso invio ripetuto dà lo stesso esito. Due invii contemporanei con lo stesso gettone producono una sola registrazione.
+- **CG.14 Plausibilità.** Per ogni regola del §15.3 un caso appena dentro è accettato e uno appena fuori è respinto.
+- **CG.15 Limite.** Il 61º gettone in un'ora per lo stesso giocatore è rifiutato; il gioco si comporta come con un errore del server.
+- **CG.16 Costi e segreti.** Piano gratuito, senza metodo di pagamento richiesto dal progetto. Nessun segreto nel repository e nella sua storia. Le prove non scrivono nel database pubblico.
+- **CG.17 Nessun buon giocatore scartato.** Simulazione con la logica vera di `index.html`: almeno 1.000 partite del giocatore buono del §12, 1.000 di uno quasi perfetto e 200 di uno che prolunga apposta gli scontri con il boss per almeno 5 minuti. Zero partite respinte, e punteggio mai oltre il 70% del massimo. Se non basta, si alzano i coefficienti. Le partite con il boss prolungato si possono fermare a 2 ore simulate, dichiarando quante non sono finite. *Esito:* rispettato nella misura dell'architetto sulla 1.0.36, l'unica con i volumi interi e con il limite descritto nel §15.3. Il tester ne ha verificato solo un campione. Si ripete se cambiano punti o tempi.
+
+**Gioco invariato**
+- **CG.18** `CFG`, controlli, suoni e punteggio invariati; nessuna libreria nel gioco. Nella schermata iniziale la nota sulla privacy ha esattamente il testo del §15.1, è visibile per intero sui quattro schermi e non resta alcun segnaposto. Il README riporta i fatti del §15.1.
+
+**Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono.
+
+### 15.5 Limiti noti
+- Cambiare dispositivo o browser, o cancellare i dati, fa nascere un giocatore nuovo; la vecchia riga resta in classifica.
+- Su iPhone il gioco aperto dalla schermata Home e quello aperto in Safari possono avere memorie separate, quindi contare come due giocatori. Safari può inoltre cancellare i dati dei siti non visitati da tempo.
+- Il codice del gioco è pubblico: nessuna chiave può dimostrare che un punteggio arrivi davvero dal gioco. Gettone e controlli fermano i falsi grossolani; un punteggio falso ma credibile può passare.
+- Un punteggio può andare perso se la partita finisce senza rete mentre è già in attesa un punteggio più alto: si conserva solo quello più alto. Se poi il server lo rifiuta, quello più basso si recupera solo se la pagina di fine partita è ancora aperta; se nel frattempo il gioco è stato chiuso o si è rigiocato, non entra in classifica globale. Resta comunque tra i punteggi personali.
+
+### 15.6 Fuori da questa scheda
+Nomi o soprannomi, account, recupero su un altro dispositivo, classifiche per periodo, classifica visibile dalla schermata iniziale.
 
 ## Idee non ancora approvate (colonna New)
 L'elenco aggiornato è sulla board.

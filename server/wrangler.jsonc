@@ -1,0 +1,35 @@
+// Classifica globale di Torretta. Nessun segreto qui: la chiave si imposta con «wrangler secret put» (vedi README.md).
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "torretta-classifica",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false }, // registri spenti: potrebbero contenere dati delle richieste
+  "triggers": { "crons": ["17 3 * * *"] }, // pulizia giornaliera delle partite scadute
+  "vars": { "ORIGINI": "https://carlomandelli.github.io" }, // origini ammesse, separate da virgole
+  "d1_databases": [
+    { "binding": "DB", "database_name": "torretta-classifica", "database_id": "2c86b7bc-8b53-4679-82a7-bf7d88393457" }
+  ],
+  "ratelimits": [
+    { "name": "LIMITE_RETE", "namespace_id": "2401", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "env": {
+    // Ambiente di prova, con un database separato: binding, variabili e limiti non si ereditano
+    "prova": {
+      "name": "torretta-classifica-prova",
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": { "enabled": false },
+      "triggers": { "crons": ["17 3 * * *"] },
+      "vars": { "ORIGINI": "*" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "torretta-classifica-prova", "database_id": "4684f427-a1b2-433a-84f4-50d5a42422bf" }
+      ],
+      "ratelimits": [
+        { "name": "LIMITE_RETE", "namespace_id": "2402", "simple": { "limit": 120, "period": 60 } }
+      ]
+    }
+  }
+}

@@ -10,13 +10,15 @@ Minigioco per smartphone in orizzontale. Il giocatore difende una torretta con d
 - Livello 1 come tutorial; dal 2 la difficoltà cresce in modo lineare.
 - Un buon giocatore arriva almeno intorno al livello 10.
 - Due pollici indipendenti: mirare, sparare e scegliere quando ricaricare.
+- Classifica globale anonima: ogni giocatore vede il proprio risultato rispetto agli altri, senza fornire nome o altri dati (deciso dall'utente il 2026-12-30, #24, in progettazione).
 
 ## Vincoli
-- Un solo file HTML, senza dipendenze né build.
+- Il gioco è un solo file HTML, senza dipendenze né build, e funziona anche senza server.
+- Il server serve solo alla classifica globale: Cloudflare Workers e D1, piano gratuito.
 - Grafica e suoni generati dal codice, senza file esterni.
 - Pubblicato su GitHub Pages: https://carlomandelli.github.io/Torretta/index.html
 - Testi del gioco in italiano; README in inglese.
 
 ## Fuori dal perimetro attuale
-- Classifica condivisa tra dispositivi (i punteggi restano nel browser).
-- Server, account, servizi esterni.
+- Account, nomi utente e dati personali richiesti al giocatore.
+- Servizi a pagamento.

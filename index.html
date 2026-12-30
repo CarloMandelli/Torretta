@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.36';
+const VERSION = '1.0.37';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -83,6 +83,25 @@ function wrapText(s, x, y, maxW, size, color, weight = 500) {
   }
   text(lineTxt, x, yy, size, 'center', color, weight);
   return yy;
+}
+const wrapped = {}; // a capo già calcolati: gli stessi testi si ridisegnano a ogni fotogramma
+function wrapLines(s, maxW, size, weight = 600) { // righe di un testo che sta in maxW, di lunghezza simile, senza disegnarle
+  const key = [s, maxW, size, weight].join('|');
+  if (wrapped[key]) return wrapped[key];
+  g.font = `${weight} ${size}px system-ui,sans-serif`;
+  const split = w => s.split(' ').reduce((rows, word) => {
+    const t = rows.length ? rows[rows.length - 1] + ' ' + word : word;
+    if (rows.length && g.measureText(t).width <= w) rows[rows.length - 1] = t; else rows.push(word);
+    return rows;
+  }, []);
+  const n = split(maxW).length;
+  let w = maxW, rows = split(w);
+  while (w > 40) { // si stringe finché le righe non aumentano: niente parole sole in fondo
+    const q = split(w -= 4);
+    if (q.length > n || q.some(t => g.measureText(t).width > w)) break;
+    rows = q;
+  }
+  return wrapped[key] = rows;
 }
 function roundRect(x, y, w, h, rr) {
   g.beginPath(); g.moveTo(x + rr, y); g.arcTo(x + w, y, x + w, y + h, rr); g.arcTo(x + w, y + h, x, y + h, rr);
@@ -275,6 +294,7 @@ let guns, planes, shots, wrecks, parts, crates, notes, score, time, spawn, state
 // Fasi del livello: waves (ondate) → clear (ultimi aerei) → calm (tregua) → boss → fall (caduta) → livello successivo
 let level, levelTime, phase, calm, boss;
 let dived, convoyAt, seen; // nel livello: picchiata garantita già data, istante dell'ultimo gruppo; nella partita: nemici nuovi già annunciati
+let notice; // avviso a inizio partita: { txt, t } o null
 let timed, slots, perms, midPick, pickWait, choices, pickAt = 0, flakCool = 0;
 
 function reset() {
@@ -284,7 +304,7 @@ function reset() {
   slots = Array(5).fill(null); // posti dei bonus ai lati del punteggio: la chiave del bonus o null
   timed = {}; midPick = false; pickWait = 0; // midPick: promozione di metà ondate già data; pickWait: attesa di quella dopo il boss
   flakCool = 0; dived = false; convoyAt = -Infinity; seen = {};
-  level = 1; levelTime = 0; phase = 'waves'; calm = 0; boss = null; setTheme(0, false);
+  notice = null; level = 1; levelTime = 0; phase = 'waves'; calm = 0; boss = null; setTheme(0, false);
 }
 const on = k => timed[k] > 0;
 const isFiring = gun => !!gun.touch && gun.life > 0 && !gun.empty;
@@ -347,7 +367,7 @@ function damageGun(gun, dmg) {
 }
 reset();
 
-// Punteggi delle partite, salvati nel browser con data e ora
+// Punteggi delle partite, salvati nel browser con data e ora (a fine partita si mostra solo giorno/mese)
 const SCORES_KEY = 'torretta.punteggi';
 let scores = [], ranking = [];
 function loadScores() {
@@ -367,10 +387,117 @@ function saveScore() {
   ranking = top.map(s => ({
     score: s.score, current: s === cur,
     level: Number.isInteger(s.level) ? `Liv. ${s.level}` : '–', // le partite salvate prima dei livelli non ce l'hanno
-    when: new Date(s.date).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+    when: new Date(s.date).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }),
   }));
+  endMatch();
 }
 const alive = () => guns.filter(p => p.life > 0);
+
+// ---------- Classifica globale ----------
+// Server in server/worker.js. Rete e memoria non si usano mai mentre si disegna: draw legge solo world e notice
+const RANK_URL = 'https://torretta-classifica.omtoca.workers.dev'; // server pubblico, senza barra finale; se è vuoto il gioco non invia nulla
+const PRIVACY = 'Classifica globale: inviamo punteggio, livello e un codice casuale. Niente nome né email.'; // testo approvato dall'utente (#25); i dettagli sono nel README
+const RANK = { pages: 'carlomandelli.github.io', tokenWait: 5, wait: 10, keepDays: 7 }; // sito pubblico; secondi di attesa per gettone e classifica; giorni di validità del gettone
+const NOTICE = { fadeIn: .2, hold: 5, fadeOut: .4 }; // durata dell'avviso a inizio partita, in secondi di gioco
+// Solo il sito pubblico usa il server pubblico: le prove chiamano la porta 8787 dello stesso computer
+const rankUrl = location.hostname === RANK.pages ? RANK_URL : location.protocol === 'http:' ? `http://${location.hostname}:8787` : '';
+const ID_KEY = 'torretta.giocatore', PENDING_KEY = 'torretta.sospeso';
+const NO_RANK = 'il punteggio non entrerà nella classifica globale';
+const RANK_MSG = { // warn: il punteggio non entra in classifica
+  memory:   { txt: `Questo browser non salva i dati: ${NO_RANK}`, warn: true },
+  offline:  { txt: `Senza connessione: ${NO_RANK}`, warn: true },
+  server:   { txt: `Classifica non raggiungibile: ${NO_RANK}`, warn: true },
+  pending:  { txt: 'Il punteggio verrà inviato appena possibile' },
+  rejected: { txt: 'Punteggio non registrato', warn: true },
+  best:     { txt: 'Il tuo migliore resta ' }, // seguito dal punteggio
+};
+// Errori dopo i quali è inutile ripetere l'invio; con tutti gli altri il punteggio resta in attesa
+const DROP = ['richiesta_non_valida', 'gettone_non_valido', 'gettone_usato', 'gettone_scaduto', 'punteggio_non_plausibile'];
+let match = null; // partita in corso: { token, issue, ready }; issue: perché non entra in classifica (chiave di RANK_MSG)
+// status: load, ok, error; rows: { pos, score, level, me } in ordine; why: perché il punteggio non entra (chiave di RANK_MSG); msg: messaggio da mostrare o null; best: proprio migliore
+let world = { status: 'load', rows: [], total: 0, msg: null, best: 0 };
+let sending = null, unsaved = null; // invio in corso; punteggio in attesa che la memoria non ha potuto salvare
+
+function playerId() { // codice casuale del giocatore, mai mostrato; null se la memoria non funziona
+  try {
+    const old = localStorage.getItem(ID_KEY);
+    if (/^[0-9a-f]{32}$/.test(old)) return old;
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(ID_KEY, id);
+    return localStorage.getItem(ID_KEY) === id ? id : null;
+  } catch { return null; }
+}
+async function ask(path, body, wait) { // non lancia mai errori; status 0: nessuna risposta valida
+  if (!rankUrl) return { status: 0 };
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), wait * 1000);
+  try { // il testo semplice evita la richiesta preliminare del browser
+    const r = await fetch(rankUrl + path, { method: 'POST', body: JSON.stringify(body), signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const data = await r.json();
+    return r.ok && !data.gettone && !Array.isArray(data.righe) ? { status: 0 } : { status: r.status, data };
+  } catch { return { status: 0 }; } finally { clearTimeout(timer); }
+}
+const showNotice = k => { notice = { txt: RANK_MSG[k].txt, t: 0 }; };
+function startMatch() { // chiede il gettone senza far aspettare la partita
+  const m = match = { token: null, issue: null, ready: null }, id = playerId();
+  const fail = k => { m.issue = k; if (m === match && state !== 'over') showNotice(k); };
+  if (!id) return fail('memory');
+  if (navigator.onLine === false) return fail('offline');
+  m.ready = ask('/partite', { giocatore: id }, RANK.tokenWait).then(r => {
+    if (r.status === 200) m.token = r.data.gettone; else fail(navigator.onLine === false ? 'offline' : 'server');
+  });
+}
+function loadPending() { // punteggio in attesa di invio, se il suo gettone vale ancora
+  let p = unsaved;
+  try { p = JSON.parse(localStorage.getItem(PENDING_KEY)) || p; } catch { /* resta quello di questa sessione */ }
+  return p && p.gettone && Number.isFinite(p.punti) && Date.now() - p.salvato < RANK.keepDays * 86400e3 ? p : null;
+}
+function setPending(p) {
+  unsaved = null;
+  try { if (p) localStorage.setItem(PENDING_KEY, JSON.stringify(p)); else localStorage.removeItem(PENDING_KEY); } catch { unsaved = p; }
+}
+function keepPending(p) { const old = loadPending(); if (!old || old.punti < p.punti) setPending(p); } // tra quelli non ancora inviati resta il migliore
+async function sendPending() { // un invio per volta; null se non c'è nulla da inviare
+  while (sending) await sending;
+  const p = loadPending(), id = p && playerId();
+  if (!id) return null;
+  sending = ask('/punteggi', { giocatore: id, gettone: p.gettone, punti: p.punti, livello: p.livello }, RANK.wait);
+  const r = await sending;
+  sending = null;
+  r.dropped = r.status >= 400 && DROP.includes(r.data?.errore); r.token = p.gettone;
+  const now = loadPending();
+  if ((r.status === 200 || r.dropped) && now && now.gettone === p.gettone) setPending(null); // intanto può esserne arrivato uno migliore
+  return r;
+}
+async function endMatch() { // alla fine della partita: mette in attesa il punteggio, lo invia e prepara la classifica
+  const m = match || { issue: 'server' }, w = world = { status: 'load', rows: [], total: 0, msg: null, why: m.issue, best: 0, score, cur: null };
+  const cur = { punti: score, livello: level, salvato: Date.now() };
+  setTimeout(() => { if (w.status === 'load') failRank(w); }, RANK.wait * 1000);
+  if (!m.token && m.ready) { await m.ready; w.why = m.issue; } // partita finita prima della risposta
+  if (m.token) keepPending(w.cur = { gettone: m.token, ...cur }); // sempre prima dell'invio
+  await refreshRank(w);
+}
+function failRank(w) { w.status = 'error'; w.msg = w.why || (loadPending() ? 'pending' : null); }
+async function refreshRank(w) { // completa la pagina di fine partita
+  let r = await sendPending();
+  // Era in attesa un punteggio migliore di questo, ma è stato rifiutato (o è già partito): ora tocca a questo
+  if (w.cur && (!r || r.dropped && r.token !== w.cur.gettone)) { keepPending(w.cur); r = await sendPending(); }
+  if (r && (r.status === 200 || r.dropped)) w.cur = null;
+  if (r && r.dropped) w.why = w.why || 'rejected';
+  if (!r || r.dropped) { const id = playerId(); r = await ask('/classifica', id ? { giocatore: id } : {}, RANK.wait); }
+  if (r.status !== 200) return failRank(w);
+  w.msg = w.why;
+  w.rows = r.data.righe.map(q => ({ pos: q.posizione, score: q.punti, level: q.livello, me: q.tu })); w.total = r.data.totale; w.status = 'ok';
+  const mine = w.rows.find(q => q.me);
+  if (!w.msg && mine && mine.score > w.score) { w.msg = 'best'; w.best = mine.score; }
+}
+function retryRank() { // all'apertura, quando torna la rete o si riapre il gioco
+  if (sending || document.hidden || navigator.onLine === false) return;
+  if (state === 'over' && world.status === 'error') refreshRank(world);
+  else if (state !== 'over' && loadPending()) sendPending();
+}
+addEventListener('online', retryRank);
+document.addEventListener('visibilitychange', retryRank);
+retryRank();
 
 // ---------- Audio ----------
 // Tutti i suoni sono generati dal codice. Volumi da regolare a orecchio:
@@ -758,7 +885,7 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   if (state !== 'play') {
-    if (performance.now() - overAt > 800) { reset(); state = 'play'; }
+    if (performance.now() - overAt > 800) { reset(); state = 'play'; startMatch(); }
     return;
   }
   const gun = guns[e.clientX < W / 2 ? 0 : 1];
@@ -1049,6 +1176,7 @@ function updateLevel(dt) {
 function update(dt) {
   const u = H / 380;
   time += dt;
+  if (notice && (notice.t += dt) > NOTICE.fadeIn + NOTICE.hold + NOTICE.fadeOut) notice = null;
   updateLevel(dt);
   for (const p of planes) {
     if (p.diver) flyDiver(p, dt);
@@ -2087,24 +2215,71 @@ function drawHud(gun) {
   text(gun.life <= 0 ? 'Fuori uso' : gun.side ? 'Destra' : 'Sinistra', hx + bw / 2, 42, 13);
 }
 
+// Pagina di fine partita: due colonne. Funzione pura come hudLayout; msgRows: righe di messaggio, contano solo nelle finestre basse
+function overLayout(W, H, msgRows = 3) {
+  const x0 = W * .07, xR = W * .93 - 60, lw = (xR - x0 - 12) * .44, rx = x0 + lw + 12, rw = xR - rx, top = 8;
+  const ph = H - top - (W / H >= 2 ? 21 : 8), rest = 52 + 13 * (ph < 260 ? msgRows : 3);
+  const rh = Math.max(13, Math.min(22, Math.floor((ph - rest) / 13))), fs = Math.max(11, Math.min(14, Math.floor(rh * .75)));
+  const ts = Math.min(26, Math.round(lw * .098)), box = top + ts + 28, lrh = Math.round(rh * 1.4);
+  return { x0, xR, lw, rx, rw, top, ph, rh, fs, lrh, ts, box };
+}
+function rankBox(x, y, w, h, title) {
+  roundRect(x, y, w, h, 8); g.fillStyle = '#1e3048'; g.fill(); g.strokeStyle = '#3a5070'; g.lineWidth = 1; g.stroke();
+  text(title, x + w / 2, y + 15, 13, 'center', '#ffd166');
+}
+function rankRow(x, y, w, h, own, size, cells) { // cells: [testo, x, allineamento, peso]
+  if (own) { roundRect(x + 4, y + .5, w - 8, h - 1, 5); g.fillStyle = '#d8a53c40'; g.fill(); g.strokeStyle = '#ffd166'; g.lineWidth = 1; g.stroke(); }
+  for (const [s, cx, align, weight = 600] of cells) text(s, cx, y + h / 2 + size * .36, size, align, own ? '#ffd166' : '#d9cfb8', weight);
+}
+function drawOwnRank(L) { // colonna sinistra: titolo, punteggi personali e invito a rigiocare
+  const { x0, lw, top, ts, fs, lrh, box } = L, m = x0 + lw / 2, again = H * .76;
+  text('Torretta distrutta', m, top + ts + 2, ts);
+  text(`v${VERSION}`, m, top + ts + 16, 11);
+  rankBox(x0, box, lw, 22 + ranking.length * lrh + 6, 'I tuoi punteggi');
+  ranking.forEach((s, i) => rankRow(x0, box + 22 + i * lrh, lw, lrh, s.current, fs, [
+    [`${i + 1}.`, x0 + 8, 'left'], [s.score, x0 + lw * .48, 'right', 700], [s.level, x0 + lw * .62, 'center'], [s.when, x0 + lw - 8, 'right']]));
+  text('Tocca per rigiocare', m, again, Math.min(20, Math.round(lw * .087)));
+  if (iosHint) ['Schermo intero: Condividi →', 'Aggiungi alla schermata Home'].forEach((s, i) => text(s, m, again + 26 + i * 14, 11));
+}
+function drawWorldRank(L, msg) { // colonna destra: classifica globale; msg: righe del messaggio
+  const { rx, rw, top, ph, rh, fs } = L, m = rx + rw / 2, { status, rows, total } = world, k = msg ? msg.length : 0;
+  const skip = i => i > 0 && rows[i].pos > rows[i - 1].pos + 1; // posizioni saltate: serve il separatore
+  const h = status === 'ok' ? 42 + rows.length * rh + (rows.some((r, i) => skip(i)) ? 8 : 0) + (k && 2 + 13 * k) : k ? 57 + 13 * k : 50;
+  rankBox(rx, top, rw, Math.min(ph, h), 'Classifica globale'); // il riquadro finisce poco sotto l'ultimo testo
+  let y = top + 22, base = top + 62;
+  if (status === 'ok') {
+    rows.forEach((r, i) => {
+      if (skip(i)) { for (const k of [-6, 0, 6]) disc(m + k, y + 4, 1.5, '#a89f8c'); y += 8; }
+      rankRow(rx, y, rw, rh, r.me, fs, [[`${r.pos}.`, rx + rw * .17, 'right'], [r.me ? 'Tu' : '', rx + rw * .2, 'left'],
+        [r.score, rx + rw * .62, 'right', 700], [`Liv. ${r.level}`, rx + rw - 10, 'right']]);
+      y += rh;
+    });
+    text(total === 1 ? '1 giocatore in classifica' : `${total} giocatori in classifica`, m, y + 12, 11, 'center', '#d9cfb8', 600);
+    base = y + 27;
+  } else text(status === 'load' ? 'Caricamento…' : 'Classifica non disponibile', m, top + 42, 13, 'center', '#d9cfb8', 600);
+  if (msg) msg.forEach((s, i) => text(s, m, base + i * 13, 11, 'center', RANK_MSG[world.msg].warn ? '#ff8a5c' : '#d9cfb8', 600));
+}
 function drawOver() {
-  text('Torretta distrutta', W / 2, H * .17, 30);
-  text(`v${VERSION}`, W / 2, H * .17 + 20, 12);
-  text('Migliori punteggi', W / 2, H * .35, 15, 'center', '#ffd166');
-  const rw = Math.min(W * .78, 440), rh = H * .095, x = (W - rw) / 2;
-  ranking.forEach((s, i) => {
-    const y = H * .39 + i * rh, ty = y + rh / 2 + 5, color = s.current ? '#ffd166' : '#d9cfb8';
-    if (s.current) { // partita appena finita
-      roundRect(x, y + 1, rw, rh - 2, 8); g.fillStyle = '#d8a53c40'; g.fill();
-      g.strokeStyle = '#ffd166'; g.lineWidth = 1.5; g.stroke();
-    }
-    text(`${i + 1}.`, x + 14, ty, 15, 'left', color);
-    text(s.score, x + rw * .33, ty, 17, 'right', color);
-    text(s.level, x + rw * .47, ty, 14, 'center', color, 600);
-    text(s.when, x + rw - 14, ty, 13, 'right', color, 600);
-  });
-  text('Tocca per rigiocare', W / 2, H * .87, 18);
-  if (iosHint) text('Schermo intero: Condividi → Aggiungi alla schermata Home', W / 2, H * .95, 12);
+  const M = RANK_MSG[world.msg], msg = M && wrapLines(M.txt + (world.msg === 'best' ? world.best : ''), overLayout(W, H).rw - 16, 11);
+  const L = overLayout(W, H, msg ? msg.length : 0);
+  drawOwnRank(L); drawWorldRank(L, msg);
+}
+// Avviso a inizio partita: sopra la plancia, al centro tra le armi
+function noticeLayout(W, H) {
+  const { top, w } = panelLayout(W, H), nw = Math.max(216, w);
+  return { x: (W - nw) / 2, w: nw, low: top - 4, size: nw < 240 ? 11 : 12 };
+}
+function drawNotice() {
+  if (!notice) return;
+  const { x, w, low, size } = noticeLayout(W, H), rows = wrapLines(notice.txt, w - 12, size), h = rows.length * 14 + 8, { t } = notice;
+  g.globalAlpha = Math.max(0, Math.min(1, t / NOTICE.fadeIn, (NOTICE.fadeIn + NOTICE.hold + NOTICE.fadeOut - t) / NOTICE.fadeOut));
+  roundRect(x + .5, low - h + .5, w - 1, h - 1, 6); g.fillStyle = '#101c2bcc'; g.fill(); g.strokeStyle = '#ff8a5c'; g.lineWidth = 1; g.stroke();
+  rows.forEach((s, i) => text(s, W / 2, low - h + 15 + i * 14, size, 'center', '#fff4d6', 600));
+  g.globalAlpha = 1;
+}
+function drawPrivacy() {
+  const rows = wrapLines(PRIVACY, Math.min(420, 2 * (W * .43 - 60)), 11, 500);
+  rows.forEach((s, i) => text(s, W / 2, H * .85 + 18 + i * 13, 11, 'center', '#d9cfb8', 500));
 }
 
 function draw() {
@@ -2125,11 +2300,14 @@ function draw() {
   g.drawImage(vig, 0, 0, W, H);
   g.save(); g.globalAlpha = .05; g.fillStyle = grainPat; // grana della pellicola
   g.translate(-rnd(0, 128), -rnd(0, 128)); g.fillRect(0, 0, W + 128, H + 128); g.restore();
-  guns.forEach(drawHud); // i mirini passano sopra la plancia
-  text(score, W / 2, 30, 22);
-  text(`Livello ${level}`, W / 2, 11, 10, 'center', '#e8dcc0', 600);
-  drawBossHud();
-  drawBonusHud();
+  if (state !== 'over' || H > W) { // a fine partita trasparirebbero sotto il velo
+    drawNotice();
+    guns.forEach(drawHud); // i mirini passano sopra la plancia
+    text(score, W / 2, 30, 22);
+    text(`Livello ${level}`, W / 2, 11, 10, 'center', '#e8dcc0', 600);
+    drawBossHud();
+    drawBonusHud();
+  }
   if (state === 'pick' && H <= W) return drawPick();
   if (state !== 'play' || H > W) {
     g.fillStyle = '#101c2bd9'; g.fillRect(0, 0, W, H);
@@ -2141,7 +2319,8 @@ function draw() {
     text('Un pollice per lato: trascina per mirare e sparare', W / 2, H * .53, 16);
     text('Alza il pollice per ricaricare', W / 2, H * .53 + 22, 14, 'center', '#d9cfb8', 600);
     text('Tocca per iniziare', W / 2, H * .7, 18);
-    if (iosHint) text('Schermo intero: Condividi → Aggiungi alla schermata Home', W / 2, H * .85, 13);
+    if (iosHint) text('Schermo intero: Condividi → Aggiungi alla schermata Home', W / 2, H * .85, W < 600 ? 12 : 13); // sugli schermi stretti non entra nell'area dell'Audio
+    drawPrivacy();
   }
 }
 

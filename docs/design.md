@@ -1,14 +1,14 @@
 # Design
 
-Descrive l'interfaccia attuale. In attesa della prova dell'utente: la plancia della torretta (#21), i nuovi nemici (#5, dalla versione 1.0.35) e la scritta del livello sulle carte (#23, dalla versione 1.0.36).
+Descrive l'interfaccia della versione 1.0.37. Quella della 1.0.36 è approvata dall'utente dopo la prova (#21, #5 e #23 comprese). **La classifica globale (#24), pubblicata nella 1.0.37, è in attesa della prova dell'utente.**
 
 ## Schermate
 | Schermata | Contenuto |
 |---|---|
-| Iniziale | titolo, versione, istruzioni dei pollici, «Tocca per iniziare», pulsante Audio |
-| Gioco | scenario, nemici, armi, mirini, HUD |
+| Iniziale | titolo, versione, istruzioni dei pollici, «Tocca per iniziare», suggerimento per iPhone, nota sulla privacy (#24), pulsante Audio |
+| Gioco | scenario, nemici, armi, mirini, HUD; all'inizio, se serve, l'avviso che il punteggio non entrerà nella classifica globale (#24) |
 | Promozione | fino a tre carte con icona, nome, effetto e scritta del livello (vedi «Carte delle promozioni») |
-| Fine partita | «Torretta distrutta», migliori punteggi, «Tocca per rigiocare», pulsante Audio |
+| Fine partita (#24) | a sinistra «Torretta distrutta», versione, «I tuoi punteggi», «Tocca per rigiocare» e suggerimento per iPhone; a destra «Classifica globale»; pulsante Audio |
 | Verticale | «Ruota il telefono» |
 
 ### Carte delle promozioni
@@ -24,7 +24,7 @@ Dall'alto: icona, nome, effetto e, in basso, la scritta del livello (#23), che d
 - Al livello 3 la carta non viene più offerta.
 - Aspetto: centrata, base a `13 × f` dal fondo della carta, corpo `12 × f`, peso 600, `#9ccc65`; `f` è la riduzione dei testi sugli schermi piccoli (`drawPick`). Contrasto sulla carta circa 7:1.
 - Spazio misurato con tre carte: la scritta sta nella carta e dista dalla descrizione almeno 27 px a 568×320 e 62 px a 844×390, dal fondo della carta 11 e 12 px. Il caso più stretto è «Una volta sola».
-- Da provare sul telefono: la resa della freccia «→», che dipende dal carattere di sistema.
+- La resa della freccia «→» dipende dal carattere di sistema.
 - Il significato è nel testo, non nel colore. Le carte hanno un fondo proprio: scenari e livree non incidono. Nessun suono nuovo.
 
 ## Gesti
@@ -64,7 +64,7 @@ Nessun lampeggio alla scadenza. Il tempo si legge dalla lunghezza dell'anello e 
 - Fuoco e Canne migliorate: fiamma verticale piena contro due canne grigie oblique.
 
 ### Plancia della torretta (#21)
-Scelta dall'utente (proposta 2, con altezza inferiore). Altezza approvata dopo la prova; le armi sempre davanti, chieste nella stessa prova, sono da riprovare sul telefono. Criteri in `docs/spec.md` §13.
+Scelta dall'utente (proposta 2, con altezza inferiore). Approvata dopo la prova della 1.0.36, armi sempre davanti comprese. Criteri in `docs/spec.md` §13.
 
 **Idea.** Un pannello blindato, del verde delle armi, sale dal bordo inferiore e unisce le due mitragliatrici: le icone sono incassate nel metallo, quindi allineate a qualcosa. È visibile per tutta la partita.
 
@@ -98,7 +98,7 @@ I 34 px degli schermi allungati lasciano posto alla linea bianca degli iPhone: p
 
 **Targa del boss.** Solo con il dirigibile in primo piano: acciaio (`#4f5a61`, `#39424a`, `#262d32`), alta 22 px, larga quanto la fila, angoli superiori smussati e due bulloni. Poggia sul pannello, che non si sposta. Contiene «Dirigibile corazzato» (12 px) e, sotto, la barra della vita alta 6 px, `#e4572e` su fondo scuro.
 
-**Icone a rischio a 18 px** (1 px = 3,6 unità), da giudicare sul telefono; si cambiano solo con l'ok dell'utente, insieme alla carta:
+**Limiti noti delle icone a 18 px** (1 px = 3,6 unità); si cambiano solo con l'ok dell'utente, insieme alla carta:
 - Meccanico, rischio più alto: denti di 1,5 px e chiave che copre il centro dell'ingranaggio.
 - Caricatore: le tre cartucce distano 0,5 px e si fondono; resta la sagoma.
 - Canne: spariscono i fori; il tamburo verde scuro stacca poco dallo sfondo.
@@ -113,7 +113,7 @@ I 34 px degli schermi allungati lasciano posto alla linea bianca degli iPhone: p
 - Audio: nessun suono nuovo; la raccolta mantiene suono e scritta.
 
 ## Nuovi nemici (#5)
-Pubblicati dalla versione 1.0.35, in attesa della prova dell'utente. Criteri in `docs/spec.md`, scheda #5. Misure e contrasti sono calcolati: la leggibilità si giudica sul telefono. Coordinate in raggi dell'aereo (`r = radius(p)`), y verso il basso; `s` = ±1 per i due lati.
+Pubblicati dalla versione 1.0.35 e approvati dall'utente dopo la prova della 1.0.36. Criteri in `docs/spec.md`, scheda #5. Misure e contrasti sono calcolati. Coordinate in raggi dell'aereo (`r = radius(p)`), y verso il basso; `s` = ±1 per i due lati.
 
 ### Caccia in picchiata
 **Idea.** Il caccia normale è di fronte: ali larghe e piatte, niente fusoliera. Quello in picchiata è visto **dall'alto, col muso verso l'arma**: una croce con fusoliera lunga e piani di coda. La forma si legge già a 10 px di raggio (avviso a 568×320).
@@ -175,10 +175,179 @@ Caccia di fianco (muso verso +x, specchiato come `drawBomber`), in ordine di dis
 - Le scie sul cielo chiaro dell'alba si vedono meno: sono un aiuto, non il segno principale.
 - Audio: nessun suono nuovo; ogni avviso di questi nemici è visivo.
 
+## Classifica globale (#24)
+**Pubblicata nella 1.0.37, in attesa della prova dell'utente.** Aspetto approvato sulle immagini il 2026-12-30, con una sua modifica: i due riquadri si adattano in altezza al contenuto. Criteri in `docs/spec.md` §15. Misure in pixel CSS; `H` e `W` come nel codice. Le larghezze dei testi sono misurate a 568×320 e 844×390, con il carattere di sistema del computer di prova.
+
+### Pagina di fine partita
+**Idea.** Due colonne; la destra può usare tutta l'altezza. A sinistra titolo, versione, classifica personale, «Tocca per rigiocare» e suggerimento per iPhone; a destra solo la classifica globale, che così ha posto per 13 righe. Il pulsante Audio resta dov'è: la colonna destra finisce prima della sua area di tocco.
+
+Sotto il velo `#101c2bd9` in questa schermata non si disegnano barre della vita, mirini, punteggio e bonus: trasparirebbero dietro il titolo. Il punteggio della partita è nella riga evidenziata a sinistra.
+
+**Formule**
+
+| Nome | Valore | 568×320 | 844×390 |
+|---|---|---|---|
+| `x0` bordo sinistro | `0,07 × W` | 39,8 | 59,1 |
+| `xR` bordo destro | `0,93 × W − 60` | 468,2 | 724,9 |
+| `lw` larghezza sinistra | `0,44 × (xR − x0 − 12)` | 183,3 | 287,7 |
+| `rx` inizio colonna destra | `x0 + lw + 12` | 235,0 | 358,8 |
+| `rw` larghezza destra | `xR − rx` | 233,2 | 366,2 |
+| `top` | 8 | 8 | 8 |
+| `pb` margine in basso | 21 se `W / H` ≥ 2, altrimenti 8 | 8 | 21 |
+| `ph` altezza massima del riquadro destro | `H − top − pb` | 304 | 361 |
+| `rh` riga globale | `floor((ph − 91) / 13)`, tra 13 e 22 | 16 | 20 |
+| `fs` corpo delle righe | `floor(0,75 × rh)`, tra 11 e 14 | 12 | 14 |
+| `lrh` riga personale | `round(1,4 × rh)` | 22 | 28 |
+
+A 667×375 `rh` vale 20, a 932×430 vale 22. I 91 px sono tutto ciò che nel caso più pieno non è riga: intestazione, separatore, totale, tre righe di messaggio, margine. Il calcolo di `rh` li considera sempre, anche se il riquadro è più basso: così le righe non cambiano altezza da uno stato all'altro. In ogni riga la base del testo sta a `inizio riga + rh / 2 + 0,36 × fs` (`lrh` a sinistra).
+
+**Altezza dei riquadri.** Il bordo superiore è fisso (`top + ts + 28` a sinistra, `top` a destra): cambia solo quello inferiore. `n` = righe mostrate, `s` = 1 con il separatore, altrimenti 0, `k` = righe di messaggio.
+
+| Riquadro | Altezza |
+|---|---|
+| «I tuoi punteggi» | `22 + n × lrh + 6` |
+| «Classifica globale», con righe | `min(ph, 42 + n × rh + 8 × s + m)`, con `m` = 0 senza messaggio, altrimenti `2 + 13 × k` |
+| «Classifica globale», senza righe | 50 senza messaggio, altrimenti `57 + 13 × k` |
+
+Il margine inferiore è costante: 6 px dopo l'ultima riga a sinistra, 8 px dopo la base dell'ultimo testo a destra.
+
+| Fine del riquadro, y | 568×320 | 844×390 |
+|---|---|---|
+| Personale con 1, 2, 3, 4 righe | 104, 126, 148, 170 | 118, 146, 174, 202 |
+| Globale, «Caricamento…» o «Classifica non disponibile» da sola | 58 | 58 |
+| Globale, «Classifica non disponibile» con 1, 2, 3 righe di messaggio | 78, 91, 104 | 78, 91, 104 |
+| Globale, 1 giocatore | 66 | 70 |
+| Globale, 4 giocatori | 114 | 130 |
+| Globale, nei primi 10 | 210 | 250 |
+| Globale, 11º | 242 | 290 |
+| Globale, ultimo | 250 | 298 |
+| Globale, 13 righe, separatore e 3 righe di messaggio | 307 | 359 |
+
+**Dal caricamento alle righe.** «Caricamento…» sta subito sotto l'intestazione (base `top + 42`). All'arrivo della risposta il riquadro si allunga verso il basso in un solo fotogramma, senza animazione; se arriva un errore, «Classifica non disponibile» prende lo stesso posto. Intestazione, titolo, riquadro personale, «Tocca per rigiocare», suggerimento per iPhone e Audio hanno posizioni proprie e non si spostano mai.
+
+**Colonna sinistra** (testi centrati in `x0 + lw / 2`)
+
+| Elemento | Posizione e corpo | 568×320 | 844×390 |
+|---|---|---|---|
+| «Torretta distrutta» | corpo `ts = min(26, round(0,098 × lw))`, base `top + ts + 2` | 18, base 28 | 26, base 36 |
+| Versione | corpo 11, 14 px più in basso | base 42 | base 50 |
+| Riquadro personale, con 4 righe | da 12 px sotto la versione | y 54-170 | y 62-202 |
+| «I tuoi punteggi» | corpo 13, `#ffd166`, 15 px sotto l'inizio del riquadro | base 69 | base 77 |
+| Righe, fino a 4 | da 22 px sotto l'inizio del riquadro | da y 76 | da y 84 |
+| «Tocca per rigiocare» | corpo `min(20, round(0,087 × lw))`, base `0,76 × H` | 16, base 243 | 20, base 296 |
+| Suggerimento per iPhone | corpo 11, due righe: «Schermo intero: Condividi →» e «Aggiungi alla schermata Home», 26 e 40 px sotto | basi 269 e 283 | basi 322 e 336 |
+
+Riga personale: posizione («1.») a sinistra in `x0 + 8`; punteggio a destra in `x0 + 0,48 × lw`; «Liv. N» centrato in `x0 + 0,62 × lw`; data `gg/mm` a destra in `x0 + lw − 8`. A 568×320: 47,8; 127,7; 153,4; 215,1. A 844×390: 67,1; 197,2; 237,5; 338,8.
+
+**Colonna destra** (riquadro da `rx`, `top`, largo `rw`; coordinate del caso con 13 righe)
+
+| Elemento | Posizione e corpo | 568×320 | 844×390 |
+|---|---|---|---|
+| «Classifica globale» | corpo 13, `#ffd166`, centrato, base `top + 15` | base 23 | base 23 |
+| Righe 1-10 | da `top + 22` | y 30-190 | y 30-230 |
+| Separatore, se previsto | alto 8: tre punti di raggio 1,5, distanti 6 px, `#a89f8c` | y 190-198 | y 230-238 |
+| Precedente, Tu, successivo | subito dopo | y 198-246 | y 238-298 |
+| Totale | corpo 11, `#d9cfb8`, centrato, base 12 px sotto l'ultima riga | base 258 | base 310 |
+| Messaggio, fino a 3 righe | corpo 11, peso 600, interlinea 13, largo al massimo `rw − 16`, prima base 15 px sotto quella del totale | basi 273, 286, 299 | basi 325, 338, 351 |
+| Fine del riquadro, con 3 righe di messaggio | 8 px dopo l'ultima base | y 307 | y 359 |
+
+Riga globale: posizione («1234.») a destra in `rx + 0,17 × rw`; «Tu» a sinistra in `rx + 0,20 × rw`; punteggio a destra in `rx + 0,62 × rw`; «Liv. N» a destra in `rx + rw − 10`. A 568×320: 274,7; 281,7; 379,6; 458,2. A 844×390: 421,0; 432,0; 585,8; 714,9. Con meno righe, totale, messaggio e bordo inferiore risalgono.
+
+**A capo bilanciato** per i messaggi, l'avviso a inizio partita e la riga sulla privacy: si trova il numero minimo di righe che sta nella larghezza massima, poi si stringe la larghezza a passi di 4 px finché le righe non aumentano. Le righe vengono di lunghezza simile, senza una parola sola in fondo.
+
+**Spazi misurati**
+
+| Misura, px | 568×320 | 844×390 |
+|---|---|---|
+| «Torretta distrutta», larghezza su `lw` | 146,7 su 183,3 | 203,8 su 287,7 |
+| Distanza minima di un testo dal bordo della colonna sinistra | 7,0 (suggerimento per iPhone) | 8,8 (data) |
+| Distanza minima di un testo dal bordo del riquadro globale | 7,3 («1234.») | 10,6 (livello) |
+| Tra «1234.» e «Tu» | 8,6 | 12,7 |
+| Tra punteggio e livello, parte personale | 11,7 | 24,3 |
+| Fondo dei testi nel caso più pieno | y 301,1 (messaggio su 3 righe) | y 340,1 (su 2 righe) |
+
+**Colori.** Riquadri opachi `#1e3048`, bordo 1 px `#3a5070`, angoli 8. Righe `#d9cfb8`; punteggi in peso 700, il resto in 600. Riga propria, nelle due parti: fondo `#d8a53c40`, bordo 1 px `#ffd166`, angoli 5, testo `#ffd166`; l'evidenziazione rientra di 4 px dai bordi laterali del riquadro e di 0,5 px sopra e sotto. A destra c'è anche «Tu», quindi non conta solo il colore. Contrasti stimati: righe oltre 8:1, riga propria quasi 6:1.
+
+**Margini di sicurezza.** Il 7% laterale è già il margine dell'HUD e copre la tacca degli iPhone più diffusi; dove il margine di sistema è di poco maggiore vi entra solo il bordo del riquadro, non il testo. I 21 px in basso lasciano libera la linea bianca. L'area di tocco dell'Audio comincia 4 px dopo la colonna destra.
+
+**Finestre più basse di 320 px**, per esempio nel browser con le barre visibili: se `ph` < 260 il calcolo di `rh` conta solo le righe di messaggio presenti (`52 + 13 × k` al posto di 91), quindi `rh` può variare tra uno stato e l'altro, mai sotto 13. Il caso di 13 righe senza messaggio richiede `ph` ≥ 219, cioè 235 px di altezza (248 se `W / H` ≥ 2); con tre righe di messaggio `ph` ≥ 260, cioè 276 px (289). Sotto, non è garantito.
+
+### Stati della parte destra
+La parte personale compare sempre subito. Un solo messaggio per volta; precedenza: memoria non disponibile, partita senza gettone, punteggio respinto, punteggio in attesa, migliore precedente.
+
+| Stato | Righe e totale | Messaggio |
+|---|---|---|
+| Caricamento | «Caricamento…», corpo 13, centrato, base `top + 42` | nessuno |
+| Nei primi 10 | fino a 10 righe, la propria evidenziata; «N giocatori in classifica» | nessuno |
+| 11º | 10 righe, poi 11º (Tu) e 12º, senza separatore | nessuno |
+| 12º | 10 righe, poi 11º, 12º (Tu) e 13º, senza separatore | nessuno |
+| Dal 13º | 10 righe, separatore, precedente, Tu, successivo | nessuno |
+| Ultimo | come sopra, senza successivo | nessuno |
+| Meno di 10 giocatori | solo le righe esistenti; con uno «1 giocatore in classifica» | nessuno |
+| Punteggio sotto il proprio migliore | riga propria invariata | «Il tuo migliore resta N» |
+| Iniziata senza connessione | classifica, se il server risponde; altrimenti «Classifica non disponibile» | «Senza connessione: il punteggio non entrerà nella classifica globale» |
+| Server in errore all'avvio | come sopra | «Classifica non raggiungibile: il punteggio non entrerà nella classifica globale» |
+| Errore, o nessuna risposta entro 10 s | «Classifica non disponibile», stesso corpo e posto di «Caricamento…» | quello che spetta alla partita, se c'è |
+| Punteggio in attesa di invio | «Classifica non disponibile»; la pagina si aggiorna da sola al ritorno della rete | «Il punteggio verrà inviato appena possibile» |
+| Punteggio respinto | classifica, o «Classifica non disponibile» | «Punteggio non registrato» |
+| Memoria del browser non disponibile | classifica senza riga propria, o «Classifica non disponibile» | «Questo browser non salva i dati: il punteggio non entrerà nella classifica globale» |
+
+- Messaggi: `#ff8a5c` se il punteggio non entra in classifica, `#d9cfb8` negli altri casi. Senza righe, la prima base del messaggio sta 20 px sotto quella della scritta.
+- Nessuna animazione di caricamento e nessun suono: ogni stato è un testo.
+- Rigiocare è sempre possibile dopo gli 0,8 s attuali, anche durante il caricamento.
+
+### Avviso a inizio partita
+Riquadro sopra la plancia, al centro tra le due armi, nel posto che più avanti occupa la targa del boss (mai insieme: la targa arriva dopo oltre 90 s).
+
+| Misura | 568×320 | 844×390 |
+|---|---|---|
+| Larghezza: `max(216, fila della plancia)` | 216, x 176-392 | 248, x 298-546 |
+| Corpo: 11 se il riquadro è largo meno di 240, altrimenti 12; interlinea 14 | 11 | 12 |
+| Riga più larga, misurata, su `larghezza − 12` | 188,6 su 204 | 203,3 su 236 |
+| Fondo: 4 px sopra la plancia | y 292 | y 352 |
+| Altezza: `14 × righe + 8` | 36 con due righe, 50 con tre | 36 o 50 |
+
+- Testi: «Senza connessione: il punteggio non entrerà nella classifica globale» (due righe). Stessa forma, su tre righe al massimo, per «Classifica non raggiungibile: …» e «Questo browser non salva i dati: …», con i testi interi della tabella degli stati.
+- Aspetto: fondo `#101c2bcc`, bordo 1 px `#ff8a5c`, angoli 6, testo `#fff4d6` peso 600 centrato. Contrasto stimato di almeno 7:1 anche sul cielo dell'alba.
+- Durata: comparsa 0,2 s, pieno 5 s, scomparsa 0,4 s. Il tempo scorre solo mentre si gioca (non con il telefono in verticale). Compare una volta per partita e una nuova partita lo azzera.
+- Sta tutto sotto il 75% dell'altezza, limite più basso del mirino: non copre bersagli da mirare, barre della vita, punteggio, bonus a tempo o scritte dei nemici (62% dell'altezza, in salita).
+- È al centro, lontano dai pollici, e non intercetta i tocchi. Si disegna sopra le armi e sotto mirini e «Ricarica». Ad armi a riposo le volate distano dal riquadro, in orizzontale, 18 px a 568×320 e 65 a 844×390.
+- **Limite accettato:** con le armi puntate al centro l'avviso copre parte delle canne finché dura.
+- Nessun suono, vibrazione o pausa.
+
+### Riga sulla privacy nella schermata iniziale
+- Testo, approvato dall'utente il 2026-12-30: «Classifica globale: inviamo punteggio, livello e un codice casuale. Niente nome né email.»
+- Posizione: centrata in `W / 2`, corpo 11, peso 500, `#d9cfb8`, al massimo due righe, basi `0,85 × H + 18` e `+ 31`: 290 e 303 a 568×320, 349,5 e 362,5 a 844×390. Sta sotto il suggerimento per iPhone, che non si sposta. Il testo va su due righe, con a capo bilanciato, in tutte e quattro le misure di riferimento.
+- Suggerimento per iPhone in questa schermata: corpo 12 se `W` < 600, altrimenti 13. A 568×320, con corpo 13, entrerebbe di 3 px nell'area di tocco dell'Audio; con 12 va da x 106 a 462 e ne resta a 10 px.
+- Larghezza massima: `min(420, 2 × (xR − W / 2))`, cioè 368 px a 568×320 e 420 a 844×390, per non toccare il pulsante Audio. Spazio per circa 110 caratteri in tutto.
+
+### Controlli
+- Verifica del tester a 568×320, 667×375, 844×390 e 932×430, in Chromium e WebKit: nessun testo fuori posto o sovrapposto; margine inferiore dei riquadri di 8 px a destra e 6 a sinistra; sfondi di tramonto, notte e alba.
+- **Da provare sul telefono:** carattere di Android (può essere più largo di quello misurato), tacca e linea bianca degli iPhone.
+- Schermi piccoli: a 568×320 testi di almeno 11 px, righe di 12; nel caso di 13 righe con tre righe di messaggio i testi finiscono a y 301 e il riquadro a 307, su un massimo di 312.
+- Cielo e pollici: durante il gioco l'unico elemento nuovo è l'avviso, temporaneo, sotto l'area di mira.
+- Scenari e livree: riquadri opachi a fine partita, fondo scuro proprio per l'avviso; non dipendono da cielo e nemici.
+- Audio: nessun suono nuovo, quindi nessun avviso solo sonoro.
+
+### Immagini approvate
+Approvate dall'utente il 2026-12-30, con riquadri ancora ad altezza fissa. Ognuna a 568×320 e a 844×390, con dati inventati; casi 1 e 7 anche con lo sfondo di notte.
+1. Caso più pieno: 1234º, 13 righe, separatore, punteggi a sei cifre, livelli a due, suggerimento per iPhone, messaggio su tre righe.
+2. Nei primi 10 (3º).
+3. 11º, senza separatore.
+4. Ultimo, fuori dai 10.
+5. Pochi giocatori: 4, e uno solo.
+6. Caricamento.
+7. Partita iniziata senza connessione, con classifica e con «Classifica non disponibile».
+8. Errore con punteggio in attesa di invio.
+9. Memoria del browser non disponibile.
+10. Punteggio sotto il proprio migliore.
+11. Avviso a inizio partita al tramonto (la partita comincia sempre così), con due e tre righe, armi a riposo e puntate verso il centro.
+12. Schermata iniziale con nota sulla privacy (nell'immagine un testo provvisorio, più corto) e suggerimento per iPhone.
+
 ## Feedback
 - Scosse dello schermo, lampi, fumo, detriti, rinculo, traccianti e bossoli.
 - Vibrazione quando un'arma è colpita (dove il browser la supporta).
-- Avvisi testuali: «Attenzione!», «Nucleo scoperto!», «Razzi in arrivo!», «Caccia di scorta!», «Caccia in picchiata!», «Bombardiere scortato!».
+- Avvisi testuali: «Attenzione!», «Nucleo scoperto!», «Razzi in arrivo!», «Caccia di scorta!», «Caccia in picchiata!», «Bombardiere scortato!»; a inizio partita, l'avviso della classifica globale.
 - Armi: annerite se distrutte, fumo quando danneggiate.
 - Riparazione d'emergenza (#1, approvata dall'utente): pronta, tondo rosso con fulmine su ogni arma; usata, il tondo sparisce e l'arma riparata ha un manicotto chiaro con ghiere d'ottone. Nessuna toppa.
 

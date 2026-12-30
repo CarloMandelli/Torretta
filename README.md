@@ -2,7 +2,7 @@
 
 A small browser game for smartphones played in landscape. You defend a turret with two machine guns, one for each thumb, shooting down fighters, bombers, bombs and bullets before they destroy you.
 
-The whole game is a single HTML file with no dependencies and no build step.
+The whole game is a single HTML file with no dependencies and no build step. Only the global ranking uses a small server, and the game works without it.
 
 ## Play online
 
@@ -35,7 +35,7 @@ Open `index.html` in a browser. To try it on a phone on the same network, serve 
 python3 -m http.server 8000
 ```
 
-Then open `http://<your-computer-ip>:8000/index.html` on the phone.
+Then open `http://<your-computer-ip>:8000/index.html` on the phone. A local copy never uses the public ranking: to try that part too, start the test server described in `server/README.md`.
 
 ## How to play
 
@@ -82,9 +82,27 @@ Defeating the boss takes you to the next level: working guns recover 30% of thei
 
 ### Best scores
 
-Every finished game is saved in the browser with the level reached, date and time. The game over screen shows the three best scores, with the game you just played highlighted. If it didn't make the top three, it appears as a fourth row.
+Every finished game is saved in the browser with the level reached, date and time. The left side of the game over screen shows your three best scores with day and month, with the game you just played highlighted. If it didn't make the top three, it appears as a fourth row.
 
-Scores stay on the device: they are not shared between phones or browsers, and clearing the browser data deletes them.
+This list stays on the device: it is not shared between phones or browsers, and clearing the browser data deletes it.
+
+### Global ranking
+
+The right side of the game over screen shows the ranking of all players: the top 10 and the total number of players. If you are not in the top 10, you also see your own position, the player before you and the one after you.
+
+- Each player appears once, with their best score and the level reached in that game. If two scores are equal, the one registered first comes first.
+- There are no names or accounts. Your row is marked "Tu" (you), and nobody can tell who the other rows belong to.
+- The ranking starts from zero: scores saved earlier in the browser are not sent.
+- A game counts only if the server can be reached when it starts. Otherwise a short warning tells you, and you can play as usual. If the connection is lost later, the score is sent as soon as possible, within 7 days.
+- Another phone or browser, or clearing the browser data, makes you a new player; the old row stays in the ranking. On iPhone, the game opened from the home screen and in Safari may count as two players.
+
+### Privacy
+
+The game doesn't ask for your name, email or any other personal details. For the global ranking it creates a random code, keeps it in your browser and sends it to the server with your score and level. The code is never shown to anyone.
+
+- **Kept in the ranking:** a fingerprint (SHA-256 hash) of the random code, your best score, its level and the date it was received.
+- **Kept for up to 8 days:** the data of each game, that is its one-time token, the fingerprint, score, level, times and whether the score was accepted. Cloudflare's recovery copies may keep deleted data for up to 7 more days.
+- **IP address:** the server runs on Cloudflare, which processes your IP address to deliver the service and limit abuse. The game doesn't save it in its database.
 
 ## Bonuses
 
@@ -122,7 +140,7 @@ When there is nothing left to choose, each boss defeated gives both guns 30% hea
 ## Development
 
 - Sounds can be switched on and off one by one with the `SOUND_FLAGS` object. Volumes are in `VOL`.
-- Everything lives in `index.html`. Game balance values are in the `CFG` object near the top of the script.
+- The whole game lives in `index.html`. The global ranking server is in `server/`, with its own instructions (in Italian). Game balance values are in the `CFG` object near the top of the script.
 - `manifest.webmanifest` makes the game open full screen in landscape when launched from the home screen.
 - The version number (`const VERSION` in `index.html`) is increased automatically on every commit by the `.githooks/pre-commit` hook. Enable it once per clone:
 
