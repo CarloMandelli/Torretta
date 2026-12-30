@@ -3,23 +3,23 @@
 Aggiornato al 2026-12-30.
 
 ## Fase
-Gioco pubblicato, in evoluzione a schede. Versione **1.0.37**. Ultima tag: `v1.0.5`.
+Gioco pubblicato, in evoluzione a schede. Versione **1.0.38**. Ultima tag: `v1.0.5`.
 
 ## Board
 https://github.com/users/CarloMandelli/projects/1 (privata). Le schede sono issue pubbliche del repository.
 
 | Colonna | Schede |
 |---|---|
-| In Progress | #24 classifica globale di tutti i giocatori |
+| In Progress | #25 pagina «Privacy» e cancellazione dei propri dati |
 | Todo | nessuna |
-| New | #25 avvisi sui dati: frase nel gioco approvata, altri punti da discutere con l'utente |
-| Done | 23 |
+| New | nessuna |
+| Done | 24 |
 
 ## Card corrente
-- #24: verificata dal tester e pubblicata in 1.0.37; server pubblico e di prova online su Cloudflare. **In attesa della prova sul telefono**.
+- #25: verificata dal tester e pubblicata in 1.0.38, con i due server aggiornati (`/cancella`). **In attesa della prova sul telefono**.
 
 ## Tentativi
-Nessuno in corso.
+- #25: un ritorno dal tester (README incompleto, punteggio perso in un caso raro), corretto prima della pubblicazione.
 
 ## Blocchi
 Nessuno.

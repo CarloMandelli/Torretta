@@ -1,6 +1,6 @@
 # Torretta: specifica
 
-Descrive il comportamento della versione **1.0.37**, ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11, §13 e §14 contengono le indicazioni a schermo pubblicate, il §12 i nuovi nemici pubblicati: tutti approvati dall'utente. **Il §15, classifica globale, è pubblicato e in attesa della prova dell'utente.** Nessuna funzione descritta qui è approvata ma non ancora pubblicata.
+Descrive il comportamento della versione **1.0.38**, ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11, §13 e §14 contengono le indicazioni a schermo pubblicate, il §12 i nuovi nemici pubblicati: tutti approvati dall'utente. Anche il §15, classifica globale, è pubblicato e approvato. **Il §16, pagina «Privacy» e cancellazione dei propri dati, è pubblicato e in attesa della prova dell'utente.** Nessuna funzione descritta qui è approvata ma non ancora pubblicata.
 
 ## 1. Partita e schermo
 - Un tocco sulla schermata iniziale avvia la partita.
@@ -104,7 +104,7 @@ I bonus attivi si vedono ai lati del punteggio, come icone con l'anello del temp
 - L'elenco delle proprie partite resta solo nel browser. Al server della classifica globale vanno punteggio e livello delle partite iniziate con la connessione, con un codice casuale (§15).
 
 ## 11. Indicazioni a schermo pubblicate
-**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **Approvate dopo la prova della 1.0.36 (2026-12-30):** #21, plancia della torretta (§13), #5, nuovi nemici (§12), e #23, livello sulle carte delle promozioni (§14). **In attesa della prova dell'utente:** #24, classifica globale (§15), nella 1.0.37.
+**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **Approvate dopo la prova della 1.0.36 (2026-12-30):** #21, plancia della torretta (§13), #5, nuovi nemici (§12), e #23, livello sulle carte delle promozioni (§14). **Approvata dopo la prova della 1.0.37 (2026-12-30):** #24, classifica globale (§15). **In attesa della prova dell'utente:** #25, pagina «Privacy» e cancellazione dei propri dati (§16), nella 1.0.38.
 
 Misure in pixel CSS (`W` × `H`), da verificare a 568×320, 667×375, 844×390 e 932×430. «Riposo» = mirini nella posizione di inizio partita (32% e 68% in orizzontale, 42% in verticale).
 
@@ -293,7 +293,7 @@ Le altezze si misurano dal bordo inferiore dello schermo al punto più alto del 
 **Conclusione.** Scheda conclusa: l'utente l'ha approvata dopo la prova sul telefono.
 
 ## 15. Classifica globale di tutti i giocatori (scheda #24)
-**Pubblicata nella 1.0.37, in attesa della prova dell'utente sul telefono.** Il server è su Cloudflare. Prima della pubblicazione, il 2026-12-30, l'utente ha approvato le immagini (pagina divisa in due e avviso, con i riquadri delle classifiche che si adattano al numero di righe) e la frase sulla privacy della schermata iniziale. Provenienza delle regole: **[U]** decisione dell'utente; **[O]** proposta dell'orchestratore a cui l'utente non ha obiettato, da confermare alla prova; **[PO]** scelta minore del product owner.
+**Pubblicata nella 1.0.37 e approvata dall'utente dopo la prova (2026-12-30).** Il server è su Cloudflare. Prima della pubblicazione, il 2026-12-30, l'utente ha approvato le immagini (pagina divisa in due e avviso, con i riquadri delle classifiche che si adattano al numero di righe) e la frase sulla privacy della schermata iniziale. Provenienza delle regole: **[U]** decisione dell'utente; **[O]** proposta dell'orchestratore a cui l'utente non ha obiettato; **[PO]** scelta minore del product owner.
 
 ### 15.1 Regole
 **Giocatore**
@@ -328,8 +328,8 @@ Le altezze si misurano dal bordo inferiore dello schermo al punto più alto del 
 - [PO] Nessun costo possibile: esaurite le quote gratuite la classifica non risponde, il gioco continua. Le quote le verifica l'architetto sulla documentazione aggiornata.
 - [PO] `index.html` resta un solo file senza librerie. Il codice del server sta a parte nel repository; la chiave di firma è un segreto di Cloudflare, mai nel repository. Le prove usano un database separato.
 - [U] Nota sulla privacy nella schermata iniziale, con questo testo esatto: «Classifica globale: inviamo punteggio, livello e un codice casuale. Niente nome né email.»
-- [PO] Restano da discutere nella #25, senza bloccare la #24: cancellazione dei propri dati, possibilità di non partecipare, informativa completa.
-- [PO] Il README riporta in breve questi fatti, che anche l'informativa dovrà rispettare:
+- La pagina «Privacy» e la cancellazione dei propri dati sono nella #25 (§16).
+- [PO] Il README riporta in breve questi fatti, che anche la pagina «Privacy» deve rispettare:
   - si conservano un'impronta del codice casuale, il punteggio migliore, il livello e la data;
   - i dati di ogni partita (gettone, punteggio, livello, ore) restano nel database fino a **8 giorni**: il gettone scade dopo 7 e la pulizia è giornaliera. Le copie di ripristino di Cloudflare possono conservarli per altri 7 giorni;
   - Cloudflare tratta l'indirizzo IP per far funzionare il servizio e limitare gli abusi; il gioco non lo salva nel database.
@@ -417,7 +417,7 @@ Misure a 568×320, 667×375, 844×390 e 932×430.
 **Gioco invariato**
 - **CG.18** `CFG`, controlli, suoni e punteggio invariati; nessuna libreria nel gioco. Nella schermata iniziale la nota sulla privacy ha esattamente il testo del §15.1, è visibile per intero sui quattro schermi e non resta alcun segnaposto. Il README riporta i fatti del §15.1.
 
-**Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono.
+**Conclusione.** Scheda conclusa: l'utente l'ha approvata dopo la prova sul telefono.
 
 ### 15.5 Limiti noti
 - Cambiare dispositivo o browser, o cancellare i dati, fa nascere un giocatore nuovo; la vecchia riga resta in classifica.
@@ -427,6 +427,96 @@ Misure a 568×320, 667×375, 844×390 e 932×430.
 
 ### 15.6 Fuori da questa scheda
 Nomi o soprannomi, account, recupero su un altro dispositivo, classifiche per periodo, classifica visibile dalla schermata iniziale.
+
+## 16. Pagina «Privacy» e cancellazione dei propri dati (scheda #25)
+**Pubblicata nella 1.0.38, in attesa della prova dell'utente sul telefono.** Prima della pubblicazione, il 2026-12-30, l'utente ha approvato la forma, poi le immagini con il testo del §16.2. Marcature **[U]**, **[O]** e **[PO]** come nel §15.
+
+### 16.1 Regole
+**Pagina**
+- [U] Pagina breve, con un pulsante per cancellare i propri dati e il contatto tramite le issue di GitHub: `https://github.com/CarloMandelli/Torretta/issues`.
+- [U] Nessun interruttore per non partecipare alla classifica.
+- [U] Il responsabile è indicato come «l'autore del gioco», senza nome.
+- [U] Nella schermata iniziale, sotto i 600 px di larghezza, la riga «Un pollice per lato: trascina per mirare e sparare» passa da corpo 16 a corpo 14.
+- [PO] Sta dentro `index.html`. Si apre con «Privacy» dalla schermata iniziale e da quella di fine partita, perché dopo una partita non si torna alla schermata iniziale senza ricaricare. Mai durante una partita o una promozione. La posizione è quella delle immagini approvate (`docs/design.md`).
+- [PO] «Chiudi» riporta alla schermata di partenza. Nessun tocco nella pagina avvia una partita. La frase già approvata nella schermata iniziale resta.
+- [PO] Aprire la pagina non invia nulla. Il collegamento a GitHub si apre solo al tocco, in una nuova scheda.
+
+**Cancellazione**
+- [PO] Serve una conferma. Nei primi 0,7 s i tocchi sulla conferma sono ignorati, così un doppio tocco non cancella.
+- [PO] Sul server si cancellano insieme la riga in classifica e tutti i dati delle partite di quel codice, gettoni compresi. Ripetere la richiesta non è un errore.
+- [PO] Solo dopo la risposta positiva del server si eliminano dal browser il codice casuale, il punteggio in attesa e ogni gettone ancora in memoria. Se il server non conferma, il codice resta: senza, non si potrebbe più riprovare.
+- [PO] Se il server non conferma, il punteggio appena concluso, che la cancellazione aveva fermato, torna in attesa di invio: altrimenti si perderebbe.
+- [PO] I punteggi personali e la scelta dell'audio restano: sono solo nel browser. La pagina lo dice.
+- [PO] Il gioco non crea un codice nuovo finché non inizia un'altra partita. Quella partita è di un giocatore nuovo, senza legami con il precedente.
+- [PO] Prima di cancellare si aspetta la fine di una richiesta già partita (al massimo 10 s) e intanto non ne partono altre; poi si aspetta il server per al massimo 10 s. In questo tempo non si può chiudere la pagina né iniziare una partita.
+
+### 16.2 Testi esatti
+Titolo: «Privacy». Testo, approvato dall'utente:
+
+> Per la classifica globale salviamo un codice casuale cifrato in modo irreversibile, il tuo punteggio migliore, il livello, la data e l'ora, finché non li cancelli. Per evitare punteggi falsi registriamo anche ogni partita (inizio, fine, punteggio e livello) e la eliminiamo dopo circa 8 giorni.
+>
+> Non chiediamo nome, email o posizione e non usiamo pubblicità o tracciamento. Il gioco è su GitHub e il server su Cloudflare: ricevono l'indirizzo IP per funzionare e limitare gli abusi. Noi non lo salviamo.
+>
+> Puoi cancellare i tuoi dati con il pulsante qui sotto, solo da questo browser. Le copie di ripristino possono conservarli fino a 7 giorni in più. I tuoi punteggi personali restano: sono solo in questo browser.
+>
+> Responsabile: l'autore del gioco. Per domande c'è la pagina delle issue su GitHub: è pubblica, non scriverci dati personali.
+
+| Elemento | Testo |
+|---|---|
+| Pulsanti della pagina | «Cancella i miei dati», «Scrivi su GitHub», «Chiudi» |
+| Conferma | «Cancellare i tuoi dati dalla classifica globale? Si elimina anche un eventuale punteggio in attesa di invio. Non si può annullare.» |
+| Pulsanti della conferma | «Cancella», «Annulla» |
+| Attesa | «Cancellazione in corso…» |
+| Riuscita | «Dati cancellati dalla classifica globale. I tuoi punteggi personali restano in questo browser.» |
+| Nessun dato | «Nessun dato da cancellare: nella classifica globale non c'è nulla di questo browser.» |
+| Senza rete | «Senza connessione: i dati non sono stati cancellati. Riprova quando torna la rete.» |
+| Server senza risposta o in errore | «Cancellazione non confermata. Riprova più tardi.» |
+| Memoria non disponibile | «Questo browser non salva i dati: qui non c'è un codice con cui trovare i tuoi.» |
+
+Il testo è stato confrontato con `server/worker.js` e `index.html` della 1.0.38, cancellazione compresa. Nella sostanza è vero; il primo paragrafo semplifica in tre punti, che il README precisa:
+- «cifrato in modo irreversibile»: tecnicamente è un'impronta (SHA-256), non una cifratura. Dall'impronta non si risale al codice;
+- «ogni partita»: solo quelle per cui il server ha emesso un gettone. Fine, punteggio e livello ci sono solo se il punteggio è arrivato al server;
+- «inizio» e «fine»: sono le ore in cui il server emette il gettone e riceve il punteggio. Se l'invio è rimandato, la «fine» è più tarda di quella vera. Per ogni partita si salvano anche l'impronta del codice, l'identificativo del gettone e l'esito del controllo.
+
+**Se cambiano i dati salvati, si aggiornano insieme pagina e README.**
+
+### 16.3 Casi limite
+| Caso | Comportamento |
+|---|---|
+| Nessun codice nel browser | «Nessun dato», senza chiamare il server e senza creare un codice |
+| Codice presente, server senza dati | «Nessun dato»; si eliminano comunque codice e punteggio in attesa |
+| Dispositivo che si dichiara senza rete | «Senza rete», subito; nel browser non cambia nulla. La cancellazione non resta in coda |
+| Risposta del server persa | «Cancellazione non confermata»; il codice resta. Riprovando, l'esito è «Nessun dato» se era già riuscita. Il punteggio in attesa può cambiare (PR.6) |
+| Memoria non disponibile | Testo dedicato, nessuna richiesta |
+| Invio in corso | Si aspetta la fine, poi si cancella |
+| Punteggio in attesa | Dopo una cancellazione confermata non si invia più. Se il gioco si chiude durante la cancellazione, il suo gettone non esiste più sul server e l'invio è respinto |
+| Aperta da fine partita | Dopo la cancellazione la parte globale si ricarica senza la propria riga e senza messaggi sul punteggio; la parte personale non cambia |
+| Partita aperta in un'altra scheda del browser | A fine partita il punteggio è respinto: il gettone non esiste più |
+| Telefono in verticale | «Ruota il telefono»; tornando in orizzontale la pagina è ancora lì |
+
+### 16.4 Criteri di accettazione
+Misure a 568×320, 667×375, 844×390 e 932×430.
+
+- **PR.1 Testi.** Pagina, pulsanti ed esiti riportano esattamente i testi del §16.2. Nessun nome dell'autore, salvo quello già presente nell'indirizzo di GitHub.
+- **PR.2 Spazio.** Tutto il testo è visibile senza scorrere, corpo di almeno 11 px, senza sovrapposizioni. Il gioco sceglie il corpo più grande che entra, al massimo 14: a 568×320 è 12. Solo in finestre più basse degli schermi di riferimento può scendere a 10 o 9. Ogni pulsante ha un'area di tocco di almeno 44×44 px, compreso «Privacy» nelle due schermate, che non si sovrappone a quella dell'Audio.
+- **PR.3 Apertura.** «Privacy» funziona nelle due schermate e non avvia una partita. Durante partita e promozioni non c'è. Aprire e chiudere la pagina non genera richieste di rete né scritture nel browser.
+- **PR.4 Conferma.** Senza conferma non parte alcuna richiesta. «Annulla» torna alla pagina. Un doppio tocco entro 0,7 s non cancella.
+- **PR.5 Server.** Dopo la cancellazione, nessuna riga di quel giocatore in `classifica` e in `partite`; quelle degli altri sono invariate e il totale cala di 1 se era in classifica. Le due cancellazioni riescono o falliscono insieme.
+- **PR.6 Browser.** Dopo «Riuscita» o «Nessun dato» non restano `torretta.giocatore` e `torretta.sospeso`; `torretta.punteggi` e `torretta.audio` sono identici a prima. Dopo «Senza rete» e «Memoria non disponibile» nulla è cambiato. Dopo «Cancellazione non confermata» codice, punteggi personali e audio sono identici a prima; `torretta.sospeso` può cambiare in due soli modi: esce un punteggio a cui il server ha già risposto, per esempio rifiutandolo, ed entra quello valido appena concluso che la cancellazione aveva fermato. Quest'ultimo non deve andare perso.
+- **PR.7 Nulla ricompare.** Con un punteggio in attesa, con un invio in corso (risposta lenta fino a 10 s), con un gettone appena richiesto e con la pagina di fine partita aperta: dopo la cancellazione, il ritorno della rete, la riapertura del gioco e la ripetizione a mano del vecchio invio, il vecchio giocatore non torna in classifica.
+- **PR.8 Giocatore nuovo.** Dopo la cancellazione nessun codice nuovo fino alla partita successiva; quella partita ha un codice diverso e compare con il proprio punteggio, anche se più basso del vecchio migliore.
+- **PR.9 Esiti.** Ogni caso del §16.3 dà l'esito indicato, al massimo circa 20 s dopo la conferma (tolleranza 1 s): 10 s per una richiesta già partita e 10 s per la cancellazione. Con il server muto l'esito arriva di solito entro 17-18,5 s, perché la richiesta precedente è partita prima della conferma. La pagina si può poi chiudere e si può giocare.
+- **PR.10 Protezione.** Si cancellano solo i dati del codice inviato. Il codice viaggia nel corpo della richiesta, mai nell'indirizzo; una richiesta senza codice valido è respinta. Vale il limite per rete.
+- **PR.11 Collegamento.** «Scrivi su GitHub» apre l'indirizzo del §16.1 in una nuova scheda, anche dal gioco aperto dalla schermata Home.
+- **PR.12 Gioco invariato.** `CFG`, controlli, suoni e regole della classifica non cambiano; nessuna libreria. Il README descrive cancellazione, conservazione e contatto in modo coerente con la pagina, con le precisazioni del §16.2.
+- **PR.13 Schermata iniziale.** La riga «Un pollice per lato…» ha corpo 14 se la larghezza è minore di 600 px, 16 altrimenti. Sta su una riga sola, senza toccare altri elementi. Sotto i 600 px anche il suggerimento per iPhone si riduce, da corpo 13 a 12, per non entrare nell'area di tocco dell'Audio.
+
+**Pubblicazione e conclusione.** Il server si pubblica prima del gioco. La scheda è conclusa solo dopo la prova dell'utente sul telefono.
+
+### 16.5 Limiti noti
+- Si cancella solo dal browser che ha il codice. Chi ha cambiato telefono o svuotato i dati del browser non può dimostrare qual è la sua riga.
+- Se la rete cade mentre si chiede un gettone, la richiesta può arrivare al server dopo la cancellazione. Resterebbero un'impronta e un'ora, eliminate entro circa 8 giorni; in classifica non compare nulla.
+- Per scrivere nelle issue serve un account GitHub.
 
 ## Idee non ancora approvate (colonna New)
 L'elenco aggiornato è sulla board.

@@ -19,11 +19,11 @@ L'hook va attivato su ogni clone: `git config core.hooksPath .githooks`.
 | Avvio e disegno di base | schermo intero, primitive grafiche, sprite pre-calcolati |
 | Scenario | `THEMES`, `buildScene`, `resize` |
 | Stato di gioco | `CFG`, `TIMED`, `PERMS`, `reset`, caricatore, promozioni, punteggi |
-| Classifica globale (#24) | `RANK`, `startMatch`, `endMatch`, `sendPending`, `world` |
+| Classifica globale (#24) | `RANK`, `startMatch`, `endMatch`, `sendPending`, `world`, `wipe` (#25) |
 | Audio | `VOL`, `SOUND_FLAGS`, sintesi dei suoni, suoni continui |
 | Input | `pointerdown`, `pointermove`, `release` |
 | Particelle e logica | `addPlane`, `updateLevel`, `updateBoss`, `update` |
-| Disegno | aerei, livree, boss (`bossArt`, `bossArt3D`), armi, plancia, HUD, schermate |
+| Disegno | aerei, livree, boss (`bossArt`, `bossArt3D`), armi, plancia, HUD, schermate, pagina «Privacy» (`page`, `drawPage`) |
 | Ciclo | `loop`: `update`, `updateAudio`, `draw` |
 
 ## Modello
@@ -71,7 +71,7 @@ Pubblicati dalla 1.0.35, approvati dall'utente dopo la prova della 1.0.36. Compo
 **Simulazione.** Script Node fuori dal repository: esegue lo `<script>` di `index.html` con DOM, canvas, audio e memoria sostituiti da oggetti vuoti, casualità con seed e passo di 1/60 s. Senza particelle 3.000 partite richiedono circa un minuto su 10 processi.
 
 ## Classifica globale (#24)
-**Pubblicata con la 1.0.37, in attesa della prova dell'utente sul telefono.** I due server sono in linea. Requisiti e criteri in `docs/spec.md` §15, aspetto in `docs/design.md`, testo della nota sui dati in `docs/spec.md` §15.1.
+**Pubblicata con la 1.0.37 e approvata dall'utente dopo la prova.** I due server sono in linea. Requisiti e criteri in `docs/spec.md` §15, aspetto in `docs/design.md`, testo della nota sui dati in `docs/spec.md` §15.1.
 
 | Ambiente | Indirizzo | Origini ammesse |
 |---|---|---|
@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS partite (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS partite_giocatore ON partite (giocatore, emesso);
 ```
-La pulizia giornaliera cancella le `partite` emesse da più di 7 giorni: una riga vive quindi **fino a 8 giorni**. Le copie di ripristino di D1 (Time Travel) possono conservarla per altri 7 giorni. Il README e l'informativa completa (#25) devono rispettare questi tempi.
+La pulizia giornaliera cancella le `partite` emesse da più di 7 giorni: una riga vive quindi **fino a 8 giorni**. Le copie di ripristino di D1 (Time Travel) possono conservarla per altri 7 giorni. Il README e la pagina «Privacy» (#25) devono rispettare questi tempi.
 
 ### API
 Solo `POST` con corpo JSON di al massimo 1 KB. Percorso o metodo diversi danno 400 `richiesta_non_valida`. L'identificativo sta nel corpo, mai nell'indirizzo. Tutte le risposte hanno `Cache-Control: no-store`.
@@ -129,6 +129,7 @@ Solo `POST` con corpo JSON di al massimo 1 KB. Percorso o metodo diversi danno 4
 | `/partite` | `{giocatore}` | `{gettone}` |
 | `/punteggi` | `{giocatore, gettone, punti, livello}` | `{totale, righe}` |
 | `/classifica` | `{giocatore}` oppure `{}` | `{totale, righe}` |
+| `/cancella` | `{giocatore}` | `{cancellati}` (vedi «Pagina Privacy») |
 
 `righe` contiene al massimo 13 elementi `{posizione, punti, livello, tu}`, senza impronte. Il gioco mette il separatore dove le posizioni saltano e ricava «Il tuo migliore resta N» dalla riga `tu`.
 
@@ -234,7 +235,7 @@ Sezione «Classifica globale», dopo i punteggi personali. `CFG` e il calcolo de
 | `RANK_URL` | indirizzo del server pubblico, senza barra finale |
 | `RANK` | sito pubblico, attese (5 s gettone, 10 s classifica), giorni di validità del gettone |
 | `RANK_MSG`, `DROP` | testi dei messaggi; errori dopo i quali il punteggio si elimina |
-| `playerId()` | legge o crea `torretta.giocatore`; scrive e rilegge, `null` se la memoria non funziona |
+| `storedId()`, `playerId()` | leggono `torretta.giocatore`; solo la seconda lo crea, a inizio partita, scrivendo e rileggendo: `null` se la memoria non funziona |
 | `ask(path, body, wait)` | `fetch` in `text/plain` con `AbortController`; non lancia mai errori, `status` 0 se non c'è una risposta valida |
 | `startMatch()` | dopo `reset()` nel tocco d'avvio: crea `match` e chiede il gettone, senza far aspettare la partita |
 | `endMatch()` | alla fine di `saveScore`: crea `world`, mette il punteggio in attesa e lo invia con `refreshRank()` |
@@ -259,7 +260,7 @@ Sezione «Classifica globale», dopo i punteggi personali. `CFG` e il calcolo de
 
 **Punteggio in attesa.** `torretta.sospeso` = `{gettone, punti, livello, salvato}`, scritto **prima** dell'invio. Ne resta uno solo, il migliore; quello salvato da più di 7 giorni si scarta prima del confronto. Dopo la risposta si elimina solo se il gettone in memoria è ancora quello inviato. Si conserva con rete assente, attesa scaduta, 429, 5xx e origine non ammessa. Se la memoria non accetta la scrittura resta in `unsaved`, solo per la sessione.
 
-**Punteggio in attesa rifiutato.** Se era già in attesa un punteggio più alto, `keepPending` tiene quello e la partita appena conclusa resta in `w.cur`. Quando il server rifiuta in modo definitivo il più alto, per esempio perché il gettone è scaduto, `refreshRank` mette in attesa e invia `w.cur`: così un punteggio valido non si perde per colpa di uno non valido. «Punteggio non registrato» compare solo se è rifiutato anche questo. Se invece il più alto è accettato, `w.cur` si scarta. `w.cur` vive solo nella pagina: chiudendo il gioco prima della risposta si perde.
+**Punteggio in attesa rifiutato.** Se era già in attesa un punteggio più alto, `keepPending` tiene quello e la partita appena conclusa resta in `w.cur`. Quando il server rifiuta in modo definitivo il più alto, per esempio perché il gettone è scaduto, `refreshRank` mette in attesa e invia `w.cur`: così un punteggio valido non si perde per colpa di uno non valido. «Punteggio non registrato» compare solo se è rifiutato anche questo. `settle` svuota `w.cur` **appena** il server ha risposto su quel punteggio, cioè se lo ha registrato, se lo ha rifiutato o se ne ha accettato uno più alto: farlo più tardi, dopo un controllo di `wiping`, lascerebbe da inviare un punteggio già risolto. `w.cur` vive solo nella pagina: chiudendo il gioco prima della risposta si perde.
 
 **Compatibilità.**
 - Identificativo da `crypto.getRandomValues` (16 byte), non `randomUUID`: quest'ultimo manca su Safari meno recente e nelle prove da telefono via `http`. Per lo stesso motivo `AbortController` e non `AbortSignal.timeout`.
@@ -302,7 +303,7 @@ Nell'ambiente di prova, salvo dove indicato:
 - circa 60 ms per ottenere un gettone, contro i 5 s di attesa massima;
 - CORS del server pubblico: corretto.
 
-**Da verificare:** prova dell'utente su iPhone e Android; righe lette sul D1 vero, perché le misure dei costi sono locali.
+**Da verificare:** righe lette sul D1 vero, perché le misure dei costi sono locali.
 
 ### Cancellare un punteggio sospetto
 Dal sito di Cloudflare: database `torretta-classifica`, scheda della console. Prima si trova la riga:
@@ -315,7 +316,110 @@ Poi si copia il valore di `giocatore` in entrambi i comandi:
 DELETE FROM classifica WHERE giocatore = 'IMPRONTA';
 DELETE FROM partite WHERE giocatore = 'IMPRONTA';
 ```
-Il secondo impedisce a un invio ripetuto di rimettere il punteggio. Chi è stato cancellato può comunque tornare con una nuova partita, e si perde anche un suo eventuale migliore autentico. In caso di errore, Time Travel di D1 riporta l'**intero** database a un momento degli ultimi 7 giorni.
+Il secondo impedisce a un invio ripetuto di rimettere il punteggio. Chi è stato cancellato può comunque tornare con una nuova partita, e si perde anche un suo eventuale migliore autentico. In caso di errore, Time Travel di D1 riporta l'**intero** database a un momento degli ultimi 7 giorni, compresi i dati che un giocatore ha cancellato nel frattempo: solo in casi gravi.
+
+## Pagina «Privacy» e cancellazione dei dati (#25)
+**Pubblicata con la 1.0.38, in attesa della prova dell'utente sul telefono.** Requisiti, testi e criteri in `docs/spec.md` §16, aspetto in `docs/design.md`.
+
+### Server
+`POST /cancella` (funzione `cancella`), corpo `{giocatore}`, risposta 200 `{cancellati}`: `true` se c'era almeno una riga in una delle due tabelle. Un solo `batch` di D1, quindi una sola transazione:
+```sql
+DELETE FROM classifica WHERE giocatore = ?1;
+DELETE FROM partite WHERE giocatore = ?1;
+```
+`cancellati` si ricava da `meta.changes` dei due comandi. Schema invariato: bastano la chiave di `classifica` e l'indice `partite_giocatore`.
+
+- **Errori:** quelli esistenti. 400 se il codice manca o non è valido, 403 per l'origine, 429 per il limite di rete, 503 per D1, quota o chiave. Ripetere la richiesta non è un errore: 200 con `cancellati: false`.
+- **CORS e registri:** come gli altri percorsi. Il codice sta solo nel corpo e non si scrive nei registri.
+- **Limiti:** basta quello per rete, 120 richieste al minuto. Cancellando si azzera anche il conteggio orario dei gettoni: non apre un abuso nuovo, perché chiunque può già presentarsi con un codice diverso.
+- **Costo:** circa una riga letta e una scritta per ogni riga cancellata (misura locale: 102 partite, 102 lette e 102 scritte).
+
+### Richieste che arrivano dopo la cancellazione
+Interrompere `fetch` non garantisce che la richiesta non arrivi al server.
+
+| Richiesta in ritardo | Che cosa succede |
+|---|---|
+| `/punteggi` con un vecchio gettone | la riga in `partite` non c'è più: 403, nessuna riga in classifica |
+| `/punteggi` insieme a `/cancella` | le transazioni si eseguono una dopo l'altra: in entrambi gli ordini non resta nulla in classifica |
+| `/partite` | crea una riga con impronta e ora. Nessuno ne ha ricevuto il gettone, quindi non può diventare un punteggio; la pulizia la elimina entro circa 8 giorni |
+
+**Scelta: nessuna difesa in più per `/partite`.** È il limite già ammesso dal §16.5 e la classifica non ne risente. Un elenco dei codici cancellati lo eviterebbe, ma conserverebbe proprio l'impronta di chi ha chiesto di cancellarla. L'attesa delle richieste in viaggio, lato gioco, rende il caso raro.
+
+### Lato gioco
+| Elemento | Compito |
+|---|---|
+| `page` | `null`, oppure `{view, at}`: vista e istante in cui è comparsa. Viste: `text`, `ask` (conferma), `wait` e gli esiti `done`, `none`, `offline`, `server`, `memory` |
+| `showPage(view)` | cambia vista; per 0,7 s (`PAGE_WAIT`) i pulsanti non sono attivi |
+| `PRIVACY_TEXT`, `PAGE_MSG`, `ISSUES_URL` | testi e indirizzo delle issue |
+| `pageLayout`, `pageText`, `pageButtons`, `drawPage` | misure, testo nel corpo più grande che entra, pulsanti, disegno |
+| `privacyBtn`, `drawPrivacyBtn` | pulsante «Privacy», sopra l'Audio |
+| `pageAction(e)`, `pressed` | pulsante sotto il dito; quello su cui il dito è sceso |
+| `storedId()` | legge il codice, senza crearlo |
+| `playerId()` | lo crea se manca: la usa **solo** `startMatch` |
+| `wipe()`, `wiping` | cancellazione; blocco delle altre richieste mentre è in corso |
+| `forget(id)` | toglie codice, punteggio in attesa e gettone dal browser |
+| `storageWorks()` | prova di scrittura con una chiave temporanea |
+
+`page` è separata da `state`: si apre solo con `start` o `over`. In `draw` viene dopo «Ruota il telefono» e copre la schermata sotto.
+
+**Sequenza di `wipe()`**, dopo la conferma:
+1. Codice assente: se `storageWorks()` fallisce, esito `memory`; altrimenti toglie un eventuale punteggio in attesa ed esito `none`. Nessuna richiesta. La prova di memoria serve solo qui: se il codice si legge, la memoria c'è.
+2. `navigator.onLine` falso: esito `offline`, subito.
+3. `wiping = true` e vista `wait`. `sendPending`, `refreshRank` e `retryRank` non iniziano richieste, `keepPending` non scrive.
+4. Aspetta insieme `match.ready` e `sending`, poi chiama `/cancella`.
+5. Solo con 200 e `cancellati` booleano: `forget(id)`, poi esito `done` o `none`. In ogni altro caso esito `server`: il codice non si tocca.
+6. `wiping = false` in ogni caso. Con esito `server`, se `world.cur` c'è ancora, `keepPending(world.cur)` lo mette in attesa: è il punteggio appena concluso, che la cancellazione ha fermato prima dell'invio. Senza questo passo resterebbe solo nella pagina. Se in attesa ce n'è uno più alto, resta quello.
+7. A fine partita, se la cancellazione è riuscita, crea un `world` nuovo e ricarica la classifica.
+
+**Attese.** Non c'è un limite in più: valgono quelli delle richieste già partite (5 s il gettone, 10 s l'invio) e i 10 s di `/cancella`. Con il server muto l'esito arriva di solito in circa 17 s, perché l'invio è già iniziato quando si conferma; al massimo in 20 s, se un nuovo tentativo parte proprio prima della conferma.
+
+**Punti da non rompere**
+- `wiping` si controlla dopo ogni `await` che precede un'altra richiesta. L'invio già partito può invece completarsi e aggiornare la memoria.
+- `startMatch` **non** controlla `wiping`: lo protegge la pagina, che durante l'attesa blocca i tocchi e non ha pulsanti. Se un giorno la partita potesse iniziare in altro modo, il controllo va aggiunto.
+- `world` si sostituisce, non si modifica: una vecchia lettura ancora in viaggio scrive nel proprio oggetto e la vecchia riga «Tu» non ricompare.
+- `ask` accetta una risposta 200 solo se contiene `gettone`, `righe` o `cancellati`: un percorso nuovo va aggiunto lì.
+- `keepPending(world.cur)` va chiamata **dopo** `wiping = false`, altrimenti non scrive, e **solo** con esito `server`: dopo una cancellazione riuscita rimetterebbe in attesa un dato cancellato.
+- Se il server ha cancellato ma la risposta si è persa, il punteggio rimesso in attesa riceve 403 e si elimina: in classifica non torna nulla.
+- Se il server non conferma, non parte alcun tentativo immediato. Riprendono poi quelli normali (`online`, ritorno in primo piano, partita successiva).
+- Se il gioco si chiude durante l'attesa, il codice resta. Se il server aveva già cancellato, il vecchio invio riceve 403 e si elimina.
+
+**Più schede.** La memoria è comune, le variabili no.
+- Se durante l'attesa un'altra scheda ha già creato un giocatore nuovo, `forget` conserva il suo codice e il suo punteggio in attesa: toglie solo ciò che appartiene al codice cancellato.
+- Una partita del vecchio giocatore aperta altrove finisce con il codice assente, e `sendPending` elimina il punteggio senza inviarlo, oppure con quello nuovo, e il server risponde 403. In entrambi i casi «Punteggio non registrato».
+
+**Tocchi.** `pointerdown` memorizza il pulsante in `pressed` ed esce, senza schermo intero né avvio della partita; l'azione parte sul `click`, solo se il dito si alza sullo stesso pulsante. Così il tocco non passa alla vista appena comparsa e il telefono lascia aprire GitHub (`window.open` con `noopener`). `touchmove` non si blocca quando il dito è sceso su un pulsante della pagina o su «Privacy», perché annullerebbe il `click`; scorrimento e zoom restano esclusi da `touch-action: none`. Dopo «Chiudi» passano 0,7 s prima che un tocco avvii la partita.
+
+### Compatibilità e pubblicazione
+| Combinazione | Effetto |
+|---|---|
+| Gioco 1.0.37 con il server attuale | nessun cambiamento: il percorso è solo aggiunto |
+| Gioco 1.0.37 ancora aperto in un'altra scheda | il vecchio punteggio è respinto con 403. A fine partita quella versione crea però un codice nuovo già per leggere la classifica, senza dati sul server finché non si gioca ancora |
+| Gioco 1.0.38 con un server precedente, per esempio dopo un `rollback` | `/cancella` dà 400: «Cancellazione non confermata», nulla cambia |
+
+Ordine per ogni modifica: **server di prova**, con verifica di PR.5, PR.7 e PR.10; **server pubblico**, dove si controllano solo `/classifica` e una `/cancella` con un codice casuale mai usato; infine **gioco** e README.
+
+**Ripristino del database.** Time Travel riporterebbe anche i dati cancellati nel frattempo, e non c'è modo di sapere quali: va usato solo in casi gravi. Per un errore su poche righe si reinseriscono quelle. L'avvertenza è anche in `server/README.md`.
+
+### Prove
+Prototipo temporaneo di `/cancella`, con gli stessi comandi del server, sul D1 locale, fuori dal repository:
+- cancellate insieme la riga in classifica e le partite; dati dell'altro giocatore invariati, totale da 2 a 1;
+- richiesta ripetuta: 200 con `cancellati: false`; sole partite: `true`;
+- vecchio invio ripetuto e gettone mai usato: 403, nessun ritorno in classifica;
+- `/partite` in ritardo: una riga in `partite`, classifica invariata;
+- 40 prove con invio e cancellazione insieme: nessuna riga rimasta in classifica;
+- errore nel secondo comando: annullato anche il primo;
+- codice assente o non valido 400; origine diversa o assente 403.
+
+Codice della classifica estratto da `index.html`, con risposte del server simulate: un punteggio più alto in viaggio, uno più basso appena concluso e la cancellazione avviata nel mezzo.
+
+| Punteggio più alto | Cancellazione | Che cosa resta in attesa |
+|---|---|---|
+| rifiutato | non confermata | quello appena concluso, poi inviato una volta |
+| accettato | non confermata | niente |
+| senza risposta | non confermata | il più alto |
+| rifiutato o senza risposta | confermata | niente, e nessun invio successivo |
+
+**Da provare sul telefono:** apertura di GitHub da Safari, dal gioco nella schermata Home e da Chrome a schermo intero; trascinamento a partire da un pulsante della pagina, che non deve scorrere, ingrandire o ricaricare.
 
 ## Qualità: stato attuale
 - **Nessun test automatico**, nessun `package.json`. La verifica si fa a mano sul telefono.

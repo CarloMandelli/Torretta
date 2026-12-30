@@ -86,17 +86,23 @@ async function nuovoPunteggio(env, giocatore, { gettone, punti, livello }) {
   return perGioco(righe.results);
 }
 
+async function cancella(env, giocatore) { // tutti i dati di un giocatore, in una sola transazione; ripeterla non è un errore
+  const r = await env.DB.batch(['classifica', 'partite'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE giocatore = ?1`).bind(giocatore)));
+  return { cancellati: r.some(x => x.meta.changes > 0) };
+}
+
 async function rispondi(req, env) {
   if (!env.CHIAVE_GETTONI) throw new Errore(503, 'non_disponibile');
   const { success } = await env.LIMITE_RETE.limit({ key: req.headers.get('CF-Connecting-IP') || 'locale' });
   if (!success) throw new Errore(429, 'troppe_richieste');
   const percorso = new URL(req.url).pathname;
-  if (req.method !== 'POST' || !['/partite', '/punteggi', '/classifica'].includes(percorso)) throw nonValida();
+  if (req.method !== 'POST' || !['/partite', '/punteggi', '/classifica', '/cancella'].includes(percorso)) throw nonValida();
   const dati = await leggiCorpo(req), solaLettura = percorso === '/classifica' && dati.giocatore === undefined;
   if (!solaLettura && !(typeof dati.giocatore === 'string' && /^[0-9a-f]{32}$/.test(dati.giocatore))) throw nonValida();
   const giocatore = solaLettura ? '' : await impronta(dati.giocatore);
   if (percorso === '/partite') return nuovaPartita(env, giocatore);
   if (percorso === '/punteggi') return nuovoPunteggio(env, giocatore, dati);
+  if (percorso === '/cancella') return cancella(env, giocatore);
   return perGioco((await env.DB.prepare(CLASSIFICA).bind(giocatore).all()).results);
 }
 

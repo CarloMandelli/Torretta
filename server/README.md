@@ -36,16 +36,18 @@ Sempre a mano, con l'accordo dell'utente, e **prima** del gioco. Il nome del sot
    npx wrangler deploy --env prova
    openssl rand -base64 32 | npx wrangler secret put CHIAVE_GETTONI --env prova
    ```
-4. Verificare le tre API di prova, poi ripetere per l'ambiente pubblico:
+4. Verificare le quattro API di prova, poi ripetere per l'ambiente pubblico:
    ```sh
    npx wrangler d1 execute torretta-classifica --remote --file=schema.sql
    npx wrangler deploy
    openssl rand -base64 32 | npx wrangler secret put CHIAVE_GETTONI
    ```
    Se `wrangler` chiede quale ambiente usare, indicare quello principale con `--env=""`.
-5. Controllare quello pubblico solo in lettura:
+5. Controllare quello pubblico senza scrivere dati:
    ```sh
    curl -X POST -H 'Origin: https://carlomandelli.github.io' -d '{}' https://torretta-classifica.omtoca.workers.dev/classifica
+   # codice casuale mai usato: deve rispondere {"cancellati":false}
+   curl -X POST -H 'Origin: https://carlomandelli.github.io' -d "{\"giocatore\":\"$(openssl rand -hex 16)\"}" https://torretta-classifica.omtoca.workers.dev/cancella
    ```
 6. Controllare che `RANK_URL` in `index.html` sia l'indirizzo pubblico, senza barra finale.
 
@@ -71,7 +73,11 @@ DELETE FROM classifica WHERE giocatore = 'IMPRONTA';
 DELETE FROM partite WHERE giocatore = 'IMPRONTA';
 ```
 
-Il giocatore può tornare in classifica con una nuova partita. In caso di errore, Time Travel di D1 riporta l'intero database a un momento degli ultimi 7 giorni.
+Il giocatore può tornare in classifica con una nuova partita.
+
+I giocatori possono cancellare da soli i propri dati dalla pagina «Privacy» del gioco (`POST /cancella`): stessi due comandi, in una sola transazione.
+
+**Ripristino.** In caso di errore, Time Travel di D1 riporta l'**intero** database a un momento degli ultimi 7 giorni, compresi i dati che nel frattempo i giocatori hanno cancellato, e non c'è modo di sapere quali. Va usato solo in casi gravi: per un errore su poche righe si reinseriscono quelle.
 
 ## Se cambia il gioco
 I limiti dei punteggi plausibili sono in `PLAUSIBILE`, in `worker.js`. Se in `index.html` cambiano punti o tempi, si aggiorna e si pubblica prima il server, accettando anche la versione precedente del gioco.

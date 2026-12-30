@@ -10,7 +10,7 @@ Minigioco per smartphone in orizzontale. Il giocatore difende una torretta con d
 - Livello 1 come tutorial; dal 2 la difficoltà cresce in modo lineare.
 - Un buon giocatore arriva almeno intorno al livello 10.
 - Due pollici indipendenti: mirare, sparare e scegliere quando ricaricare.
-- Classifica globale anonima: ogni giocatore vede il proprio risultato rispetto agli altri, senza fornire nome o altri dati (deciso dall'utente il 2026-12-30, #24, in progettazione).
+- Classifica globale anonima: ogni giocatore vede il proprio risultato rispetto agli altri, senza fornire nome o altri dati (#24, pubblicata nella 1.0.37).
 
 ## Vincoli
 - Il gioco è un solo file HTML, senza dipendenze né build, e funziona anche senza server.

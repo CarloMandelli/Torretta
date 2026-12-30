@@ -100,9 +100,16 @@ The right side of the game over screen shows the ranking of all players: the top
 
 The game doesn't ask for your name, email or any other personal details. For the global ranking it creates a random code, keeps it in your browser and sends it to the server with your score and level. The code is never shown to anyone.
 
-- **Kept in the ranking:** a fingerprint (SHA-256 hash) of the random code, your best score, its level and the date it was received.
-- **Kept for up to 8 days:** the data of each game, that is its one-time token, the fingerprint, score, level, times and whether the score was accepted. Cloudflare's recovery copies may keep deleted data for up to 7 more days.
-- **IP address:** the server runs on Cloudflare, which processes your IP address to deliver the service and limit abuse. The game doesn't save it in its database.
+- **Kept in the ranking until you delete it:** the random code, irreversibly scrambled (its SHA-256 hash), your best score, its level and the date and time it was received.
+- **Kept for about 8 days:** a record of each game for which the server issued a one-time token, used to stop fake scores. It holds the token number, the same scrambled code and the start time. If a score arrives, it also holds the end time, score, level and the result of the check (accepted or rejected). Times come from the server: the start is when it issued the token, the end is when it received the score, which can be later than the real end of the game.
+- **IP address:** the game is hosted on GitHub and the server runs on Cloudflare. Both receive your IP address to deliver the service and limit abuse. The game doesn't save it in its database.
+- There is no advertising and no tracking.
+
+**Deleting your data.** Tap **Privacy** on the start or game over screen, then **Cancella i miei dati** (delete my data) and confirm. This removes your ranking row, the records of your games, the random code and any score waiting to be sent. Your personal best scores stay, because they are only in your browser. Cloudflare's recovery copies may keep deleted data for up to 7 more days. If you play again, you join the ranking as a new player.
+
+You can only delete from the browser you played in: without its random code, nobody can tell which row is yours.
+
+**Contact.** The author of the game is responsible for this data. For questions, use the [issues page](https://github.com/CarloMandelli/Torretta/issues): it is public, so don't write personal data there.
 
 ## Bonuses
 

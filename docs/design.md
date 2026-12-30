@@ -1,14 +1,15 @@
 # Design
 
-Descrive l'interfaccia della versione 1.0.37. Quella della 1.0.36 è approvata dall'utente dopo la prova (#21, #5 e #23 comprese). **La classifica globale (#24), pubblicata nella 1.0.37, è in attesa della prova dell'utente.**
+Descrive l'interfaccia della versione 1.0.38. Quella della 1.0.37 è approvata dall'utente dopo la prova (#21, #5, #23 e #24 comprese). **La pagina «Privacy» (#25), pubblicata nella 1.0.38, è in attesa della prova dell'utente.**
 
 ## Schermate
 | Schermata | Contenuto |
 |---|---|
-| Iniziale | titolo, versione, istruzioni dei pollici, «Tocca per iniziare», suggerimento per iPhone, nota sulla privacy (#24), pulsante Audio |
+| Iniziale | titolo, versione, istruzioni dei pollici, «Tocca per iniziare», suggerimento per iPhone, nota sulla privacy (#24), pulsanti «Privacy» (#25) e Audio |
 | Gioco | scenario, nemici, armi, mirini, HUD; all'inizio, se serve, l'avviso che il punteggio non entrerà nella classifica globale (#24) |
 | Promozione | fino a tre carte con icona, nome, effetto e scritta del livello (vedi «Carte delle promozioni») |
-| Fine partita (#24) | a sinistra «Torretta distrutta», versione, «I tuoi punteggi», «Tocca per rigiocare» e suggerimento per iPhone; a destra «Classifica globale»; pulsante Audio |
+| Fine partita (#24) | a sinistra «Torretta distrutta», versione, «I tuoi punteggi», «Tocca per rigiocare» e suggerimento per iPhone; a destra «Classifica globale»; pulsanti «Privacy» (#25) e Audio |
+| Privacy (#25) | testo sui dati, «Cancella i miei dati», «Scrivi su GitHub», «Chiudi»; poi conferma, attesa ed esito della cancellazione |
 | Verticale | «Ruota il telefono» |
 
 ### Carte delle promozioni
@@ -176,7 +177,7 @@ Caccia di fianco (muso verso +x, specchiato come `drawBomber`), in ordine di dis
 - Audio: nessun suono nuovo; ogni avviso di questi nemici è visivo.
 
 ## Classifica globale (#24)
-**Pubblicata nella 1.0.37, in attesa della prova dell'utente.** Aspetto approvato sulle immagini il 2026-12-30, con una sua modifica: i due riquadri si adattano in altezza al contenuto. Criteri in `docs/spec.md` §15. Misure in pixel CSS; `H` e `W` come nel codice. Le larghezze dei testi sono misurate a 568×320 e 844×390, con il carattere di sistema del computer di prova.
+**Pubblicata nella 1.0.37 e approvata dall'utente dopo la prova.** Aspetto approvato prima sulle immagini, il 2026-12-30, con una sua modifica: i due riquadri si adattano in altezza al contenuto. Criteri in `docs/spec.md` §15. Misure in pixel CSS; `H` e `W` come nel codice. Le larghezze dei testi sono misurate a 568×320 e 844×390, con il carattere di sistema del computer di prova.
 
 ### Pagina di fine partita
 **Idea.** Due colonne; la destra può usare tutta l'altezza. A sinistra titolo, versione, classifica personale, «Tocca per rigiocare» e suggerimento per iPhone; a destra solo la classifica globale, che così ha posto per 13 righe. Il pulsante Audio resta dov'è: la colonna destra finisce prima della sua area di tocco.
@@ -323,7 +324,7 @@ Riquadro sopra la plancia, al centro tra le due armi, nel posto che più avanti 
 
 ### Controlli
 - Verifica del tester a 568×320, 667×375, 844×390 e 932×430, in Chromium e WebKit: nessun testo fuori posto o sovrapposto; margine inferiore dei riquadri di 8 px a destra e 6 a sinistra; sfondi di tramonto, notte e alba.
-- **Da provare sul telefono:** carattere di Android (può essere più largo di quello misurato), tacca e linea bianca degli iPhone.
+- Non risultano prove specifiche su telefono per il carattere di Android (può essere più largo di quello misurato), la tacca e la linea bianca degli iPhone.
 - Schermi piccoli: a 568×320 testi di almeno 11 px, righe di 12; nel caso di 13 righe con tre righe di messaggio i testi finiscono a y 301 e il riquadro a 307, su un massimo di 312.
 - Cielo e pollici: durante il gioco l'unico elemento nuovo è l'avviso, temporaneo, sotto l'area di mira.
 - Scenari e livree: riquadri opachi a fine partita, fondo scuro proprio per l'avviso; non dipendono da cielo e nemici.
@@ -343,6 +344,101 @@ Approvate dall'utente il 2026-12-30, con riquadri ancora ad altezza fissa. Ognun
 10. Punteggio sotto il proprio migliore.
 11. Avviso a inizio partita al tramonto (la partita comincia sempre così), con due e tre righe, armi a riposo e puntate verso il centro.
 12. Schermata iniziale con nota sulla privacy (nell'immagine un testo provvisorio, più corto) e suggerimento per iPhone.
+
+## Pagina Privacy (#25)
+**Pubblicata nella 1.0.38, in attesa della prova dell'utente.** Immagini approvate dall'utente il 2026-12-30, con il nuovo primo paragrafo. Criteri e testi esatti in `docs/spec.md` §16: qui non si ripetono per intero. Misure in pixel CSS; `pb` = 21 se `W / H` ≥ 2, altrimenti 8, come nella #24. Le larghezze sono misurate con il carattere di sistema del computer di prova e con lo stesso allargato del 10%.
+
+### Pulsante «Privacy»
+Stesso posto nella schermata iniziale e a fine partita: sopra il pulsante Audio, nella fascia a destra della classifica globale, prima vuota. Gli altri elementi delle due schermate sono rimasti dov'erano; è cambiato solo il corpo di una riga nella schermata iniziale.
+
+**«Un pollice per lato: trascina per mirare e sparare»:** corpo 14 se `W` < 600, altrimenti 16. A 568×320, con corpo 16, finiva a meno di 3 px dall'area di tocco di «Privacy» e con il carattere allargato del 10% ci entrava. Con 14 restano 23 px, circa 6 con il carattere allargato.
+
+| Misura | Formula | 568×320 | 667×375 | 844×390 | 932×430 |
+|---|---|---|---|---|---|
+| Riquadro 44 × 44, x | `0,93 × W − 44`, come Audio | 484,2 | 576,3 | 740,9 | 822,8 |
+| Riquadro, y | `H − 138` | 182 | 237 | 252 | 292 |
+| Area di tocco, x | da 12 px prima a 12 dopo | 472,2-540,2 | 564,3-632,3 | 728,9-796,9 | 810,8-878,8 |
+| Area di tocco, y | da 20 px sopra a 12 sotto | 162-238 | 217-293 | 232-308 | 272-348 |
+
+- L'area di tocco è 68 × 76, come quella dell'Audio. Finisce 4 px sopra quella dell'Audio e comincia 4 px dopo la colonna della classifica. «Tocca per rigiocare» è nell'altra metà dello schermo.
+- Aspetto: angoli 10, fondo `#1e3048`, bordo 1,5 px `#6b6f78`; scritta «Privacy» 6 px sopra, corpo 11, peso 600, `#d9cfb8`. Meno in vista dell'Audio, che ha il bordo dorato.
+- Icona: lucchetto `#d9cfb8`, con centro del riquadro in (0; 0): corpo da (−9; −2), 18 × 13, angoli 2,5; arco superiore con centro (0; −2), raggio 5,5, tratto 2,5; foro `#1e3048` in (0; 4), raggio 1,8. Non uno scudo: si confonderebbe con il bonus.
+- Il tocco apre la pagina, al rilascio, e non avvia la partita. A fine partita vale l'attesa di 0,8 s già usata.
+
+### Pagina
+Copre tutto lo schermo con un fondo opaco `#101c2b`: sotto non traspare nulla, quindi scenari e livree non incidono. Audio e «Privacy» non si vedono.
+
+| Elemento | Formula | 568×320 | 667×375 | 844×390 | 932×430 |
+|---|---|---|---|---|---|
+| Titolo «Privacy», `#ffd166`, corpo 17, centrato | base 26 | 26 | 26 | 26 | 26 |
+| Larghezza del testo `tw` | `min(0,86 × W, 640)` | 488,5 | 573,6 | 640 | 640 |
+| Inizio del testo, x | `(W − tw) / 2` | 39,8 | 46,7 | 102 | 146 |
+| Pulsanti, y | da `by = H − pb − 44`, alti 44 | 268-312 | 323-367 | 325-369 | 365-409 |
+| Spazio per il testo, y | da 36 a `by − 10` | 36-258 | 36-313 | 36-315 | 36-355 |
+| Altezza disponibile | `by − 46` | 222 | 277 | 279 | 319 |
+| Corpo, anche con il carattere +10% | vedi sotto | 12 | 14 | 14 | 14 |
+| Righe (carattere +10%) | | 12 (12) | 12 (12) | 11 (12) | 11 (12) |
+| Fondo del testo misurato, y (carattere +10%) | | 244 (244) | 280 (280) | 261 (280) | 261 (280) |
+
+- **Testo:** quattro paragrafi a sinistra, peso 500, `#d9cfb8`, a capo semplice sulla larghezza piena (non bilanciato: i margini destri dei paragrafi sarebbero diversi). Prima base a `36 + corpo`, 6 px in più tra i paragrafi.
+- **Corpo:** il più grande tra 14, 13, 12 e 11 con cui il testo entra; interlinea 19, 18, 16 e 15. Se il carattere del telefono è più largo si riduce da solo.
+- **Entra intero** nei quattro schermi, senza scorrere e senza tagli, anche con il carattere +10%. Il caso più stretto è 568×320: 14 px liberi sotto il testo.
+- **Finestre basse:** con corpo 11 e 12 righe servono 295 px di altezza (308 se `W / H` ≥ 2). Sotto, il corpo può scendere a 10 e a 9, con interlinea 13 e 12: meglio piccolo che tagliato.
+
+**Pulsanti.** Tre, larghi `(tw − 24) / 3`, distanti 12, corpo 13, peso 600, angoli 10. L'area di tocco coincide con il pulsante. La scritta più lunga, «Cancella i miei dati», è larga 117 px (129 con il carattere +10%) su almeno 155.
+
+| Pulsante | Aspetto | 568×320, x | 667×375, x | 844×390, x | 932×430, x |
+|---|---|---|---|---|---|
+| «Cancella i miei dati» | senza fondo, bordo 1 px `#6b6f78`, testo `#ff8a5c` | 39,8-194,6 | 46,7-229,9 | 102-307,3 | 146-351,3 |
+| «Scrivi su GitHub» | fondo `#1e3048`, bordo 1 px `#3a5070`, testo `#d9cfb8` | 206,6-361,4 | 241,9-425,1 | 319,3-524,7 | 363,3-568,7 |
+| «Chiudi» | fondo `#1e3048`, bordo 1,5 px `#d8a53c`, testo `#fff4d6` | 373,4-528,2 | 437,1-620,3 | 536,7-742 | 580,7-786 |
+
+La cancellazione si distingue per il colore del testo, il posto a sinistra e la mancanza di fondo; il pulsante più in vista è «Chiudi».
+
+### Tocchi
+- Un pulsante della pagina agisce al rilascio, se il dito è stato premuto e rilasciato nello stesso pulsante. Serve anche a GitHub: alcuni browser aprono una nuova scheda solo al rilascio.
+- A ogni cambio di vista (apertura, conferma, ritorno, esito) i tocchi sono ignorati per 0,7 s. Un doppio tocco non cancella e non chiude un esito prima che si legga.
+- Dopo «Chiudi» i tocchi sono ignorati per 0,7 s anche nella schermata di partenza: un doppio tocco non avvia la partita e non cambia l'audio.
+- Fuori dai pulsanti i tocchi non fanno nulla.
+
+### Conferma, attesa ed esiti
+Titolo e fondo restano; il messaggio prende il posto dei quattro paragrafi. Corpo 15, peso 600, interlinea 21, centrato, largo al massimo 440, a capo bilanciato, centrato in altezza nello spazio del testo: con `n` righe, prima base a `(36 + by − 10) / 2 − 10,5 × (n − 1) + 5`. Con tre righe: 131, 152 e 173 a 568×320.
+
+Righe misurate, uguali nei quattro schermi e con il carattere +10%: conferma 3; Riuscita, Nessun dato, Senza rete e Memoria non disponibile 2; attesa e Server senza risposta 1. La riga più larga è 345 px (379 con +10%) su 440; a 568×320 il testo finisce al più tardi a y 175,7 su 258.
+
+| Vista | Colore del testo | Pulsanti |
+|---|---|---|
+| Conferma | `#fff4d6` | «Annulla» a sinistra (aspetto di «Chiudi»), «Cancella» a destra (fondo `#5a2a22`, bordo 1,5 px `#ff8a5c`, testo `#fff4d6`) |
+| «Cancellazione in corso…» | `#fff4d6`, opacità tra 0,6 e 1 ogni 1,6 s, perché l'attesa può durare 20 s | nessuno: non si può chiudere |
+| Riuscita, Nessun dato | `#fff4d6` | «Chiudi», al centro |
+| Senza rete, Server senza risposta, Memoria non disponibile | `#ff8a5c` | «Chiudi», al centro |
+
+- I pulsanti hanno le stesse misure e posizioni dei tre della pagina. «Annulla» sta dove era «Cancella i miei dati»: il dito rimasto lì non trova la cancellazione.
+- Nei primi 0,7 s i pulsanti hanno opacità 0,5, come segno che non sono ancora attivi.
+- «Annulla» torna alla pagina. «Chiudi» torna alla schermata di partenza; per riprovare si riapre la pagina.
+- Con il telefono in verticale resta «Ruota il telefono»; la vista è ancora lì al ritorno.
+
+### Controlli
+- Schermi piccoli: testo e pulsanti nei quattro schermi di riferimento, corpo minimo 11, aree di tocco di almeno 44 px.
+- Cielo e pollici: durante il gioco non c'è nulla di nuovo.
+- Contrasti stimati sul fondo `#101c2b`: testo oltre 10:1, `#ff8a5c` oltre 7:1. Gli esiti si capiscono dal testo, non dal colore.
+- Audio: nessun suono; ogni stato è visivo.
+- Tacca e linea bianca: stessi margini della #24.
+
+### Immagini approvate
+Approvate dall'utente il 2026-12-30.
+1. Schermata iniziale con il pulsante «Privacy» e il suggerimento per iPhone.
+2. Fine partita nel caso più pieno, con il pulsante «Privacy».
+3. Pagina «Privacy».
+4. Conferma, con i pulsanti attivi.
+5. Conferma nei primi 0,7 s.
+6. Cancellazione in corso.
+7. Riuscita.
+8. Nessun dato.
+9. Senza rete.
+10. Server senza risposta.
+11. Memoria non disponibile.
+12. Aree di tocco evidenziate, solo per la verifica: le due schermate e la pagina.
 
 ## Feedback
 - Scosse dello schermo, lampi, fumo, detriti, rinculo, traccianti e bossoli.

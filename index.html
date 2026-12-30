@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.37';
+const VERSION = '1.0.38';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -84,16 +84,19 @@ function wrapText(s, x, y, maxW, size, color, weight = 500) {
   text(lineTxt, x, yy, size, 'center', color, weight);
   return yy;
 }
+function splitText(s, w) { // a capo semplice, col carattere già impostato
+  return s.split(' ').reduce((rows, word) => {
+    const t = rows.length ? rows[rows.length - 1] + ' ' + word : word;
+    if (rows.length && g.measureText(t).width <= w) rows[rows.length - 1] = t; else rows.push(word);
+    return rows;
+  }, []);
+}
 const wrapped = {}; // a capo già calcolati: gli stessi testi si ridisegnano a ogni fotogramma
 function wrapLines(s, maxW, size, weight = 600) { // righe di un testo che sta in maxW, di lunghezza simile, senza disegnarle
   const key = [s, maxW, size, weight].join('|');
   if (wrapped[key]) return wrapped[key];
   g.font = `${weight} ${size}px system-ui,sans-serif`;
-  const split = w => s.split(' ').reduce((rows, word) => {
-    const t = rows.length ? rows[rows.length - 1] + ' ' + word : word;
-    if (rows.length && g.measureText(t).width <= w) rows[rows.length - 1] = t; else rows.push(word);
-    return rows;
-  }, []);
+  const split = w => splitText(s, w);
   const n = split(maxW).length;
   let w = maxW, rows = split(w);
   while (w > 40) { // si stringe finché le righe non aumentano: niente parole sole in fondo
@@ -402,6 +405,7 @@ const NOTICE = { fadeIn: .2, hold: 5, fadeOut: .4 }; // durata dell'avviso a ini
 // Solo il sito pubblico usa il server pubblico: le prove chiamano la porta 8787 dello stesso computer
 const rankUrl = location.hostname === RANK.pages ? RANK_URL : location.protocol === 'http:' ? `http://${location.hostname}:8787` : '';
 const ID_KEY = 'torretta.giocatore', PENDING_KEY = 'torretta.sospeso';
+const ISSUES_URL = 'https://github.com/CarloMandelli/Torretta/issues';
 const NO_RANK = 'il punteggio non entrerà nella classifica globale';
 const RANK_MSG = { // warn: il punteggio non entra in classifica
   memory:   { txt: `Questo browser non salva i dati: ${NO_RANK}`, warn: true },
@@ -418,10 +422,14 @@ let match = null; // partita in corso: { token, issue, ready }; issue: perché n
 let world = { status: 'load', rows: [], total: 0, msg: null, best: 0 };
 let sending = null, unsaved = null; // invio in corso; punteggio in attesa che la memoria non ha potuto salvare
 
-function playerId() { // codice casuale del giocatore, mai mostrato; null se la memoria non funziona
+let wiping = false; // cancellazione dei dati in corso: nessun'altra richiesta e nessun punteggio messo in attesa
+function storedId() { // codice casuale del giocatore, mai mostrato; null se manca
+  try { const id = localStorage.getItem(ID_KEY); return /^[0-9a-f]{32}$/.test(id) ? id : null; } catch { return null; }
+}
+function playerId() { // come storedId, ma lo crea se manca: solo a inizio partita. null se la memoria non funziona
+  const old = storedId();
+  if (old) return old;
   try {
-    const old = localStorage.getItem(ID_KEY);
-    if (/^[0-9a-f]{32}$/.test(old)) return old;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
     localStorage.setItem(ID_KEY, id);
     return localStorage.getItem(ID_KEY) === id ? id : null;
@@ -433,7 +441,7 @@ async function ask(path, body, wait) { // non lancia mai errori; status 0: nessu
   try { // il testo semplice evita la richiesta preliminare del browser
     const r = await fetch(rankUrl + path, { method: 'POST', body: JSON.stringify(body), signal: stop.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
     const data = await r.json();
-    return r.ok && !data.gettone && !Array.isArray(data.righe) ? { status: 0 } : { status: r.status, data };
+    return r.ok && !data.gettone && !Array.isArray(data.righe) && typeof data.cancellati !== 'boolean' ? { status: 0 } : { status: r.status, data };
   } catch { return { status: 0 }; } finally { clearTimeout(timer); }
 }
 const showNotice = k => { notice = { txt: RANK_MSG[k].txt, t: 0 }; };
@@ -455,11 +463,12 @@ function setPending(p) {
   unsaved = null;
   try { if (p) localStorage.setItem(PENDING_KEY, JSON.stringify(p)); else localStorage.removeItem(PENDING_KEY); } catch { unsaved = p; }
 }
-function keepPending(p) { const old = loadPending(); if (!old || old.punti < p.punti) setPending(p); } // tra quelli non ancora inviati resta il migliore
+function keepPending(p) { const old = loadPending(); if (!wiping && (!old || old.punti < p.punti)) setPending(p); } // tra quelli non ancora inviati resta il migliore
 async function sendPending() { // un invio per volta; null se non c'è nulla da inviare
   while (sending) await sending;
-  const p = loadPending(), id = p && playerId();
-  if (!id) return null;
+  const p = !wiping && loadPending(), id = p && storedId();
+  if (!p) return null;
+  if (!id) { setPending(null); return { status: 0, dropped: true, token: p.gettone }; } // dati cancellati da un'altra scheda
   sending = ask('/punteggi', { giocatore: id, gettone: p.gettone, punti: p.punti, livello: p.livello }, RANK.wait);
   const r = await sending;
   sending = null;
@@ -479,11 +488,14 @@ async function endMatch() { // alla fine della partita: mette in attesa il punte
 function failRank(w) { w.status = 'error'; w.msg = w.why || (loadPending() ? 'pending' : null); }
 async function refreshRank(w) { // completa la pagina di fine partita
   let r = await sendPending();
+  const settle = () => { if (r && w.cur && (r.status === 200 || r.dropped && r.token === w.cur.gettone)) w.cur = null; }; // il server ha già risposto su questo punteggio
+  settle();
+  if (wiping) return failRank(w);
   // Era in attesa un punteggio migliore di questo, ma è stato rifiutato (o è già partito): ora tocca a questo
-  if (w.cur && (!r || r.dropped && r.token !== w.cur.gettone)) { keepPending(w.cur); r = await sendPending(); }
-  if (r && (r.status === 200 || r.dropped)) w.cur = null;
+  if (w.cur && (!r || r.dropped)) { keepPending(w.cur); r = await sendPending(); settle(); }
+  if (wiping) return failRank(w);
   if (r && r.dropped) w.why = w.why || 'rejected';
-  if (!r || r.dropped) { const id = playerId(); r = await ask('/classifica', id ? { giocatore: id } : {}, RANK.wait); }
+  if (!r || r.dropped) { const id = storedId(); r = await ask('/classifica', id ? { giocatore: id } : {}, RANK.wait); }
   if (r.status !== 200) return failRank(w);
   w.msg = w.why;
   w.rows = r.data.righe.map(q => ({ pos: q.posizione, score: q.punti, level: q.livello, me: q.tu })); w.total = r.data.totale; w.status = 'ok';
@@ -491,13 +503,48 @@ async function refreshRank(w) { // completa la pagina di fine partita
   if (!w.msg && mine && mine.score > w.score) { w.msg = 'best'; w.best = mine.score; }
 }
 function retryRank() { // all'apertura, quando torna la rete o si riapre il gioco
-  if (sending || document.hidden || navigator.onLine === false) return;
+  if (wiping || sending || document.hidden || navigator.onLine === false) return;
   if (state === 'over' && world.status === 'error') refreshRank(world);
   else if (state !== 'over' && loadPending()) sendPending();
 }
 addEventListener('online', retryRank);
 document.addEventListener('visibilitychange', retryRank);
 retryRank();
+
+// Cancellazione dei propri dati, dopo la conferma nella pagina «Privacy»
+function forget(id) { // toglie codice e punteggio in attesa, a meno che un'altra scheda non abbia già un giocatore nuovo
+  const now = storedId();
+  if (!now || now === id) { setPending(null); try { localStorage.removeItem(ID_KEY); } catch { /* niente da togliere */ } }
+  match = null;
+}
+function storageWorks() {
+  const k = 'torretta.prova';
+  try { localStorage.setItem(k, '1'); const ok = localStorage.getItem(k) === '1'; localStorage.removeItem(k); return ok; } catch { return false; }
+}
+async function wipe() {
+  const id = storedId();
+  if (!id) {
+    if (!storageWorks()) return showPage('memory');
+    forget(); world.cur = null;
+    if (world.status === 'error') failRank(world); // il punteggio in attesa non c'è più
+    return showPage('none');
+  }
+  if (navigator.onLine === false) return showPage('offline');
+  let view = 'server';
+  wiping = true; showPage('wait');
+  try {
+    await Promise.all([match && match.ready, sending]); // richieste già partite: hanno le loro attese, 10 s al massimo
+    const r = await ask('/cancella', { giocatore: id }, RANK.wait);
+    if (r.status === 200 && typeof r.data.cancellati === 'boolean') { forget(id); view = r.data.cancellati ? 'done' : 'none'; } // solo se il server conferma
+  } finally { wiping = false; showPage(view); }
+  if (view === 'server' && world.cur) { // non confermata: il punteggio appena concluso, fermato dalla cancellazione, torna in attesa
+    keepPending(world.cur);
+    if (world.status === 'error') failRank(world);
+  }
+  if (state !== 'over' || view === 'server') return;
+  world = { status: 'load', rows: [], total: 0, msg: null, why: null, best: 0, score: world.score, cur: null }; // nuovo: le vecchie risposte in arrivo non lo toccano
+  refreshRank(world);
+}
 
 // ---------- Audio ----------
 // Tutti i suoni sono generati dal codice. Volumi da regolare a orecchio:
@@ -868,6 +915,8 @@ document.addEventListener('visibilitychange', () => { // in secondo piano il gio
 // Input: metà schermo = una mitragliatrice (mira relativa, fuoco finché premi)
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
+  pressed = pageAction(e);
+  if (page || pressed) return; // pagina «Privacy»: si agisce al rilascio
   if (H <= W && (state === 'start' || state === 'over')) {
     const b = soundBtn();
     if (e.clientX > b.x - 12 && e.clientX < b.x + b.s + 12 && e.clientY > b.y - 20 && e.clientY < b.y + b.s + 12) {
@@ -904,7 +953,7 @@ cv.addEventListener('pointermove', e => {
 });
 const release = e => guns.forEach(p => { if (p.touch && p.touch.id === e.pointerId) p.touch = null; });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => cv.addEventListener(n, release));
-document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (!pressed) e.preventDefault(); }, { passive: false }); // sui pulsanti della pagina annullerebbe il click
 
 const radius = o => o.crate ? 15 * H / 380 : o.bomber !== undefined
   ? (o.bomber ? 46 : 30) * (1.25 - o.z) * H / 380
@@ -2282,6 +2331,102 @@ function drawPrivacy() {
   rows.forEach((s, i) => text(s, W / 2, H * .85 + 18 + i * 13, 11, 'center', '#d9cfb8', 500));
 }
 
+// Pagina «Privacy»: si apre dalla schermata iniziale e da fine partita, e copre tutto. Testi in docs/spec.md §16
+let page = null; // null, oppure { view, at }: vista (chiave di PAGE_MSG o 'text') e istante in cui è comparsa
+let pressed = null; // pulsante su cui è sceso il dito: agisce solo se si rilascia lì
+const PAGE_WAIT = 700; // millisecondi in cui i pulsanti di una vista appena comparsa non sono attivi
+const showPage = view => { page = { view, at: performance.now() }; pressed = null; };
+const pageAge = () => performance.now() - page.at;
+const PRIVACY_TEXT = [
+  "Per la classifica globale salviamo un codice casuale cifrato in modo irreversibile, il tuo punteggio migliore, il livello, la data e l'ora, finché non li cancelli. Per evitare punteggi falsi registriamo anche ogni partita (inizio, fine, punteggio e livello) e la eliminiamo dopo circa 8 giorni.",
+  'Non chiediamo nome, email o posizione e non usiamo pubblicità o tracciamento. Il gioco è su GitHub e il server su Cloudflare: ricevono l\'indirizzo IP per funzionare e limitare gli abusi. Noi non lo salviamo.',
+  'Puoi cancellare i tuoi dati con il pulsante qui sotto, solo da questo browser. Le copie di ripristino possono conservarli fino a 7 giorni in più. I tuoi punteggi personali restano: sono solo in questo browser.',
+  "Responsabile: l'autore del gioco. Per domande c'è la pagina delle issue su GitHub: è pubblica, non scriverci dati personali.",
+];
+const PAGE_MSG = { // warn: i dati non sono stati cancellati
+  ask:     { txt: 'Cancellare i tuoi dati dalla classifica globale? Si elimina anche un eventuale punteggio in attesa di invio. Non si può annullare.' },
+  wait:    { txt: 'Cancellazione in corso…' },
+  done:    { txt: 'Dati cancellati dalla classifica globale. I tuoi punteggi personali restano in questo browser.' },
+  none:    { txt: "Nessun dato da cancellare: nella classifica globale non c'è nulla di questo browser." },
+  offline: { txt: 'Senza connessione: i dati non sono stati cancellati. Riprova quando torna la rete.', warn: true },
+  server:  { txt: 'Cancellazione non confermata. Riprova più tardi.', warn: true },
+  memory:  { txt: "Questo browser non salva i dati: qui non c'è un codice con cui trovare i tuoi.", warn: true },
+};
+const PAGE_BTN = { // aspetto dei pulsanti: fondo, bordo, spessore del bordo, testo
+  quiet:  [null, '#6b6f78', 1, '#ff8a5c'], plain: ['#1e3048', '#3a5070', 1, '#d9cfb8'],
+  main:   ['#1e3048', '#d8a53c', 1.5, '#fff4d6'], danger: ['#5a2a22', '#ff8a5c', 1.5, '#fff4d6'],
+};
+const privacyBtn = () => ({ x: W * .93 - 44, y: H - 138, s: 44 }); // sopra il pulsante Audio
+function drawPrivacyBtn() {
+  const { x, y, s } = privacyBtn(), cx = x + s / 2, cy = y + s / 2, col = '#d9cfb8';
+  roundRect(x, y, s, s, 10); g.fillStyle = '#1e3048'; g.fill(); g.strokeStyle = '#6b6f78'; g.lineWidth = 1.5; g.stroke();
+  g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy - 2, 5.5, Math.PI, 0); g.stroke(); // lucchetto
+  roundRect(cx - 9, cy - 2, 18, 13, 2.5); g.fillStyle = col; g.fill(); disc(cx, cy + 4, 1.8, '#1e3048');
+  text('Privacy', cx, y - 6, 11, 'center', col, 600);
+}
+function pageLayout(W, H) {
+  const tw = Math.min(W * .86, 640), x = (W - tw) / 2, by = H - (W / H >= 2 ? 21 : 8) - 44, bw = (tw - 24) / 3;
+  return { tw, x, by, bw, bh: 44, xs: [0, 1, 2].map(i => x + i * (bw + 12)), top: 36, low: by - 10 };
+}
+const PAGE_SIZES = [[14, 19], [13, 18], [12, 16], [11, 15], [10, 13], [9, 12]]; // corpo e interlinea; 10 e 9 solo nelle finestre basse
+function pageText({ tw, top, low }) { // il corpo più grande con cui il testo entra intero
+  const key = `page|${tw}|${low}`;
+  if (wrapped[key]) return wrapped[key];
+  let fit;
+  for (const [size, lh] of PAGE_SIZES) {
+    g.font = `500 ${size}px system-ui,sans-serif`;
+    let y = top + size;
+    const rows = [];
+    PRIVACY_TEXT.forEach((p, i) => { if (i) y += 6; for (const s of splitText(p, tw)) { rows.push([s, y]); y += lh; } });
+    fit = { size, rows, end: y - lh + size * .25 }; // end: fondo dell'ultima riga, gambe comprese
+    if (fit.end <= low) break;
+  }
+  return wrapped[key] = fit;
+}
+function pageButtons() { // pulsanti della vista: [azione, testo, aspetto, posto]
+  const v = page.view, { xs, by, bw, bh } = pageLayout(W, H);
+  const list = v === 'text' ? [['ask', 'Cancella i miei dati', 'quiet', 0], ['issues', 'Scrivi su GitHub', 'plain', 1], ['close', 'Chiudi', 'main', 2]]
+    : v === 'ask' ? [['back', 'Annulla', 'main', 0], ['erase', 'Cancella', 'danger', 2]] : v === 'wait' ? [] : [['close', 'Chiudi', 'main', 1]];
+  return list.map(([act, label, look, i]) => ({ act, label, look, x: xs[i], y: by, w: bw, h: bh }));
+}
+function drawPage() {
+  const L = pageLayout(W, H), M = PAGE_MSG[page.view];
+  g.fillStyle = '#101c2b'; g.fillRect(0, 0, W, H);
+  text('Privacy', W / 2, 26, 17, 'center', '#ffd166');
+  if (M) {
+    const rows = wrapLines(M.txt, 440, 15), y = (L.top + L.low) / 2 - 10.5 * (rows.length - 1) + 5;
+    if (page.view === 'wait') g.globalAlpha = .8 + .2 * Math.cos(pageAge() / 1600 * Math.PI * 2);
+    rows.forEach((s, i) => text(s, W / 2, y + i * 21, 15, 'center', M.warn ? '#ff8a5c' : '#fff4d6', 600));
+  } else { const { size, rows } = pageText(L); for (const [s, y] of rows) text(s, L.x, y, size, 'left', '#d9cfb8', 500); }
+  g.globalAlpha = pageAge() < PAGE_WAIT ? .5 : 1;
+  for (const b of pageButtons()) {
+    const [fill, edge, lw, col] = PAGE_BTN[b.look];
+    roundRect(b.x, b.y, b.w, b.h, 10); if (fill) { g.fillStyle = fill; g.fill(); }
+    g.strokeStyle = edge; g.lineWidth = lw; g.stroke();
+    text(b.label, b.x + b.w / 2, b.y + b.h / 2 + 4.5, 13, 'center', col, 600);
+  }
+  g.globalAlpha = 1;
+}
+const inside = (e, b) => e.clientX > b.x && e.clientX < b.x + b.w && e.clientY > b.y && e.clientY < b.y + b.h;
+function pageAction(e) { // azione del pulsante sotto il dito, null se non c'è o non è ancora attivo
+  if (H > W) return null;
+  if (page) { const b = pageAge() >= PAGE_WAIT && pageButtons().find(q => inside(e, q)); return b ? b.act : null; }
+  const { x, y, s } = privacyBtn();
+  return (state === 'start' || state === 'over') && inside(e, { x: x - 12, y: y - 20, w: s + 24, h: s + 32 }) ? 'open' : null;
+}
+// Sul click e non quando il dito scende: così il tocco non passa alla vista appena comparsa e il telefono lascia aprire GitHub
+cv.addEventListener('click', e => {
+  const act = pageAction(e), same = act && act === pressed;
+  pressed = null;
+  if (!same) return;
+  if (act === 'open') { if (performance.now() - overAt > 800) showPage('text'); }
+  else if (act === 'ask') showPage('ask');
+  else if (act === 'back') showPage('text');
+  else if (act === 'erase') wipe();
+  else if (act === 'issues') window.open(ISSUES_URL, '_blank', 'noopener');
+  else if (act === 'close') { page = null; overAt = performance.now() - 800 + PAGE_WAIT; } // un doppio tocco non avvia la partita
+});
+
 function draw() {
   g.save();
   if (shake > 0) g.translate(rnd(-shake, shake), rnd(-shake, shake));
@@ -2312,11 +2457,12 @@ function draw() {
   if (state !== 'play' || H > W) {
     g.fillStyle = '#101c2bd9'; g.fillRect(0, 0, W, H);
     if (H > W) return text('Ruota il telefono', W / 2, H / 2, 24);
-    drawSoundBtn();
+    if (page) return drawPage();
+    drawSoundBtn(); drawPrivacyBtn();
     if (state === 'over') return drawOver();
     text('Torretta', W / 2, H * .36, 34);
     text(`v${VERSION}`, W / 2, H * .36 + 24, 13);
-    text('Un pollice per lato: trascina per mirare e sparare', W / 2, H * .53, 16);
+    text('Un pollice per lato: trascina per mirare e sparare', W / 2, H * .53, W < 600 ? 14 : 16); // sugli schermi stretti non arriva al pulsante «Privacy»
     text('Alza il pollice per ricaricare', W / 2, H * .53 + 22, 14, 'center', '#d9cfb8', 600);
     text('Tocca per iniziare', W / 2, H * .7, 18);
     if (iosHint) text('Schermo intero: Condividi → Aggiungi alla schermata Home', W / 2, H * .85, W < 600 ? 12 : 13); // sugli schermi stretti non entra nell'area dell'Audio
