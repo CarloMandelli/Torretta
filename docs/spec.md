@@ -1,6 +1,6 @@
 # Torretta: specifica
 
-Descrive il comportamento della versione **1.0.32** (commit `951f66c`), ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. Il §11 contiene le indicazioni a schermo pubblicate; il §12 ciò che è approvato ma non ancora pubblicato.
+Descrive il comportamento della versione **1.0.33** (commit `2eef39c`), ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11 e §13 contengono le indicazioni a schermo pubblicate (nel §13 è segnata una correzione ancora da pubblicare); il §12 ciò che è approvato ma **non ancora pubblicato**.
 
 ## 1. Partita e schermo
 - Un tocco sulla schermata iniziale avvia la partita.
@@ -89,7 +89,7 @@ I bonus attivi si vedono ai lati del punteggio, come icone con l'anello del temp
 
 - A potenziamenti esauriti, dopo il boss: +30% di vita a entrambe le armi, anche a quella distrutta.
 - Un potenziamento al livello massimo non viene più offerto. La carta indica il livello che si raggiunge scegliendola: «Livello 3 di 3» compare quindi a chi è al livello 2.
-- I livelli posseduti si vedono in basso al centro, come icone con il numero accanto (§11.1); la disposizione cambierà con la plancia (§12.2).
+- I livelli posseduti si vedono in basso al centro, nella plancia della torretta, come icone con il numero accanto (§13).
 - Ogni livello di potenziamento cambia l'aspetto delle armi.
 - Riparazione d'emergenza: pronta, un tondo rosso con un fulmine su ogni arma; usata, il tondo sparisce e l'arma riparata ha un manicotto chiaro con ghiere d'ottone. Nessuna toppa.
 
@@ -100,12 +100,12 @@ I bonus attivi si vedono ai lati del punteggio, come icone con l'anello del temp
 - Se il browser non permette il salvataggio, si gioca comunque.
 
 ## 11. Indicazioni a schermo pubblicate
-Versione 1.0.32, provata dall'utente sul telefono. **Approvate:** #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **Da rifare:** #21 (potenziamenti in basso).
+**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **Non ancora approvata:** #21, plancia della torretta, provata nella 1.0.33: altezza approvata, sovrapposizione con le armi da correggere (§13).
 
 Misure in pixel CSS (`W` × `H`), da verificare a 568×320, 667×375, 844×390 e 932×430. «Riposo» = mirini nella posizione di inizio partita (32% e 68% in orizzontale, 42% in verticale).
 
-### 11.1 Scheda #21: com'è oggi, non approvata
-Un riquadro scuro semitrasparente in basso al centro, sopra il nome del boss, con le icone dei soli potenziamenti posseduti e il livello accanto, su una o due righe da tre. L'Emergenza si vede solo finché è pronta. Secondo l'utente le icone «non sono allineate a nulla, sembrano fluttuare»: le sostituisce la plancia (§12.2).
+### 11.1 Scheda #21: potenziamenti in basso
+Il riquadro scuro della 1.0.32, non approvato dall'utente, è stato sostituito dalla plancia della torretta. Descrizione e criteri nel §13.
 
 ### 11.2 Scheda #22: bonus a tempo ai lati del punteggio (approvata)
 Sostituisce le etichette in una riga sotto il punteggio.
@@ -126,6 +126,8 @@ Icone rotonde ai lati del punteggio, alla sua altezza, ciascuna con un anello ch
 ## 12. Approvato, non ancora pubblicato
 
 ### 12.1 Scheda #5: nuovi nemici per livello
+Stato al 2026-12-30: sviluppata sulla 1.0.33, **non pubblicata**; verifica del tester e calcolo del criterio 5.21 in corso. Il confronto resta con la 1.0.32: la 1.0.33 cambia solo la grafica.
+
 Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere scortato** dal livello 3. Prendono il posto di una parte degli aerei attuali, non si aggiungono. Compaiono solo durante le ondate. Livello 1, boss, scorta del boss, caccia e bombardieri normali restano come sono.
 
 **Caccia in picchiata**
@@ -138,9 +140,9 @@ Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere sc
 
 **Bombardiere scortato**
 - *Comparsa.* Quando deve arrivare un bombardiere, una quota ha la scorta. Un solo gruppo in volo, almeno 15 s tra una comparsa e l'altra, mai nei primi 10 s né negli ultimi 10 s delle ondate; altrimenti arriva un bombardiere normale. In ogni livello dal 3, il primo bombardiere dopo i 10 s è scortato.
-- *Compensazione.* Il gruppo occupa più intervalli: l'aereo successivo arriva dopo `convoyGap` intervalli (2,2 in partenza) invece di uno.
+- *Compensazione.* Il gruppo occupa più intervalli: l'aereo successivo arriva dopo `convoyGap` intervalli (2,3) invece di uno.
 - *Traiettoria.* Il bombardiere attraversa il cielo come oggi (`z` 0,55). Due caccia normali volano in formazione, uno davanti e uno dietro, a 2,6 raggi del bombardiere dal suo centro.
-- *Attacco.* Il bombardiere sgancia bombe come oggi. In formazione ogni caccia spara un proiettile normale ogni 3,4-4,4 s, il primo dopo 2,5-3,5 s.
+- *Attacco.* Il bombardiere sgancia bombe come oggi. In formazione ogni caccia spara un proiettile normale ogni 3-4 s, il primo dopo 2,5-3,5 s.
 - *Come si riconosce.* Dalla formazione, che entra insieme da un lato. Il giocatore sceglie: prima il bombardiere, che ferma le bombe ma libera la scorta, o prima i caccia.
 - *Se cade il bombardiere.* I caccia superstiti rompono la formazione e diventano caccia normali: si avvicinano, primo colpo dopo 1-2 s, via dopo circa 4 s.
 - *Se cadono i caccia.* Il bombardiere prosegue da solo.
@@ -156,13 +158,13 @@ Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere sc
 - Audio: nessun suono nuovo; esplosioni e colpi sono quelli dei caccia e dei bombardieri.
 - Vita: +5% a livello, come gli altri aerei.
 
-**Valori di partenza in `CFG`** (i nomi sono indicativi)
+**Valori finali in `CFG`** (i nomi sono indicativi). Tre sono cambiati con la taratura: `diverShareUp` (era 0,01), `convoyGap` (era 2,2) e `convoyFire` (era 3,4). Con `diverShareUp` 0 la quota di picchiate resta al 12% a ogni livello e `diverShareMax` non interviene.
 
-| Valore | Partenza | Intervallo per la taratura |
+| Valore | Finale | Intervallo per la taratura |
 |---|---|---|
 | `diverFrom` primo livello con le picchiate | 2 | fisso |
 | `diverShare` quota dei caccia al primo livello | 0,12 | 0,10-0,30 |
-| `diverShareUp` aumento a livello | 0,01 | 0-0,05 |
+| `diverShareUp` aumento a livello | 0 | 0-0,05 |
 | `diverShareMax` quota massima | 0,25 | 0,25-0,40 |
 | `divers` massimo in volo | 2 | 1-2 |
 | `diverHp` vita | 4 | 3-5 |
@@ -176,8 +178,8 @@ Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere sc
 | `convoyShareUp` aumento a livello | 0,04 | 0-0,06 |
 | `convoyShareMax` quota massima | 0,45 | 0,30-0,50 |
 | `convoyEvery` secondi minimi tra due gruppi | 15 | 12-20 |
-| `convoyGap` intervalli occupati dal gruppo | 2,2 | 2-3 |
-| `convoyFire` secondi minimi tra i colpi di un caccia in formazione (più 0-1 a caso) | 3,4 | 3,0-4,5 |
+| `convoyGap` intervalli occupati dal gruppo | 2,3 | 2-3 |
+| `convoyFire` secondi minimi tra i colpi di un caccia in formazione (più 0-1 a caso) | 3 | 3,0-4,5 |
 
 Nella taratura si cambiano prima le quote, poi `convoyGap` e `convoyFire`, per ultimi vita e tempi. Gli altri valori di `CFG` non si toccano.
 
@@ -212,20 +214,24 @@ Script Node fuori dal repository, che esegue la logica vera di `index.html` nell
 - **5.18 Livello raggiunto.** Per ogni giocatore la media cambia al massimo di 0,5 livelli e la mediana al massimo di 1, in più o in meno. Il buono resta con mediana 9-11.
 - **5.19 Danni per livello.** Nella prova 5.17 si confrontano i danni medi delle ondate con la 1.0.32, a ogni livello dal 2 al 12. *Debole:* entro ±15%, e ai livelli 2 e 3 l'aumento non supera il 10%; nessuna tolleranza assoluta. *Medio e buono:* la differenza non supera il maggiore tra il 15% e 10 punti di vita (somma delle due armi), meno di una picchiata non contrastata (14).
 - **5.20 Giocatore debole.** La quota di partite del debole finite al livello 2 o al 3 non aumenta di oltre 5 punti percentuali, per ciascuno dei due livelli.
-- **5.21 Crescita lineare.** Solo per il debole: sui danni medi dei livelli 2-10, lo scarto massimo dalla retta di regressione, in percentuale del valore della retta, non supera di oltre 5 punti percentuali quello della 1.0.32. Medio e buono subiscono danni quasi nulli, su cui la retta non è significativa: per loro valgono 5.18, 5.19 e 5.22.
+- **5.21 Crescita lineare.** Solo per il debole, nella prova 5.17. Per ogni versione si calcola la retta di regressione (minimi quadrati, livelli con lo stesso peso) dei danni medi ai livelli 2-10; lo scarto S è la massima distanza assoluta dalla retta, in percentuale della media dei nove danni medi di quella versione. La differenza ΔS (nuova meno 1.0.32) si riporta con l'intervallo di confidenza al 95%. *Rispettato* se l'estremo superiore non supera +5 punti percentuali; *non rispettato* se l'estremo inferiore li supera; altrimenti *non concluso*: si raddoppiano le ondate, fino a 12.000 per livello e versione, e se resta tale decide il product owner. S misura solo la forma della crescita; l'entità dei danni la controlla il 5.19. Medio e buono subiscono danni quasi nulli, su cui la retta non è significativa: per loro valgono 5.18, 5.19 e 5.22.
 - **5.22 Punteggio.** Punti medi per livello, nella prova 5.17, entro ±15% della 1.0.32.
 - **5.23 Resoconto.** Tabella con valori scelti, parametri dei giocatori, risultati delle due versioni e criteri non rispettati. Se nessuna combinazione negli intervalli li rispetta, non si pubblica: la domanda torna al product owner.
 
 **Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono, che giudica aspetto e difficoltà: la simulazione confronta le due versioni, non sostituisce un giocatore vero.
 
-### 12.2 Scheda #21: plancia della torretta
-Soluzione scelta dall'utente (proposta 2), **con altezza inferiore** a quella dell'immagine. Sostituisce il gruppo del §11.1. Cambia solo la grafica: `CFG`, controlli e suoni restano uguali. Misure e «riposo» come nel §11.
+## 13. Plancia della torretta (scheda #21)
+**Pubblicata nella 1.0.33 e provata dall'utente: altezza approvata, scheda non ancora approvata.**
 
-Un pannello blindato verde, dello stesso metallo delle armi, sale dal bordo inferiore e unisce le due mitragliatrici. È fatto di due parti che a riposo sembrano un pezzo solo:
-- la **base**, dietro le armi, che le raccorda;
-- il **frontale**, davanti alle armi, che porta sei alloggiamenti in fila.
+**Correzione richiesta, non ancora pubblicata.** Nella 1.0.33 un frontale di metallo e la targa del boss passano davanti alle armi e le nascondono in parte quando ruotano verso il centro. Le armi devono invece stare sempre davanti. La descrizione e i criteri che seguono comprendono già la correzione (21.8, 21.9, 21.10, 21.11, 21.12, 21.16).
 
-Durante il boss una **targa** d'acciaio con nome e barra della vita poggia sul frontale.
+Soluzione scelta dall'utente (proposta 2), **con altezza inferiore** a quella dell'immagine. Sostituisce il riquadro scuro della 1.0.32. Cambia solo la grafica: `CFG`, controlli e suoni restano uguali. Misure e «riposo» come nel §11.
+
+Un pannello blindato verde, dello stesso metallo delle armi, sale dal bordo inferiore e unisce le due mitragliatrici. È un pezzo solo, sempre dietro le armi, e porta sei alloggiamenti in fila.
+
+Durante il boss una **targa** d'acciaio con nome e barra della vita poggia sul pannello, anch'essa dietro le armi.
+
+Ordine, dal fondo: pannello, alloggiamenti con icone e numeri, targa; poi le armi; sopra tutto i mirini.
 
 | Misura massima o minima, px | 568×320 | 667×375 | 844×390 | 932×430 |
 |---|---|---|---|---|
@@ -245,17 +251,17 @@ Le altezze si misurano dal bordo inferiore dello schermo al punto più alto del 
 - **21.5 Emergenza.** Pronta: icona centrata, senza numero. Usata: l'alloggiamento si richiude subito con lo stesso coperchio dei mancanti. Scelta con un'arma già distrutta: resta chiuso, perché è usata all'istante.
 - **21.6 Dimensioni.** Icone non inferiori alla tabella; numeri di almeno 12 px. Sugli altri schermi con `H` ≥ 320 icone di almeno 18 px.
 - **21.7 Linea bianca degli iPhone.** Con `W / H` ≥ 2 il bordo inferiore dei numeri sta ad almeno 14 px dal fondo dello schermo e quello delle icone ad almeno 11 px. La linea può passare sul metallo, sul bordo degli alloggiamenti e sugli ultimi 2 px circa delle icone, mai sui numeri. Con `W / H` < 2 non si riserva spazio.
-- **21.8 Boss.** La targa compare quando il dirigibile è in primo piano e sparisce a fine scontro. È larga quanto la fila (±2 px), centrata, e poggia sul pannello senza spazio in mezzo. Contiene per intero nome (almeno 12 px) e barra (alta almeno 6 px), che non si toccano. Il pannello non si sposta né cambia altezza. Tra la targa e le barrette delle parti del boss restano almeno 20 px. Nome e barra non compaiono più nella posizione di prima.
-- **21.9 Armi a riposo.** Tra alloggiamenti e armi restano almeno 2 px, e frontale e targa non coprono le armi, anche con tutti i potenziamenti al massimo. Tra pannello e armi non si vede lo sfondo: la base arriva dietro entrambe. Fanno eccezione rinculo e braccio del Meccanico in movimento, che possono passare dietro il frontale.
-- **21.10 Armi puntate al centro o oltre.** L'arma passa davanti alla base e dietro a frontale e targa: icone, numeri, nome e barra restano sempre interi. Intorno a ogni alloggiamento si vede il metallo del frontale, mai l'arma. Da verificare con i mirini al 50%, 62% e 98% per l'arma sinistra (50%, 38% e 2% per la destra), in alto (5%), al 42% e in basso (75%).
-- **21.11 Mirini.** Mirino e scritta «Ricarica» stanno sopra pannello, icone e targa.
-- **21.12 Scosse.** In ogni fotogramma base, frontale, alloggiamenti, icone, numeri e targa (nome e barra compresi) hanno lo stesso spostamento delle armi: le distanze tra loro non cambiano. Con la scossa massima (16 px) sotto il pannello non si vede lo sfondo.
+- **21.8 Boss.** La targa compare quando il dirigibile è in primo piano e sparisce a fine scontro. È larga quanto la fila (±2 px), centrata, e poggia sul pannello senza spazio in mezzo. Contiene per intero nome (almeno 12 px) e barra (alta almeno 6 px), che non si toccano; solo un'arma puntata verso il centro può coprirli (21.10). Il pannello non si sposta né cambia altezza. Tra la targa e le barrette delle parti del boss restano almeno 20 px. Nome e barra non compaiono più nella posizione di prima.
+- **21.9 Armi a riposo.** Tra alloggiamenti e armi restano almeno 2 px, e le armi non coprono nome e barra del boss, anche con tutti i potenziamenti al massimo. Tra pannello e armi non si vede lo sfondo: il pannello arriva dietro entrambe. Fanno eccezione rinculo e braccio del Meccanico in movimento, che possono passare davanti agli alloggiamenti.
+- **21.10 Armi sempre davanti.** In qualunque posizione, fase e livello di potenziamento, nessuna parte delle armi è nascosta da pannello, alloggiamenti, icone, numeri o targa del boss. Un'arma puntata verso il centro o oltre può coprire icone, numeri, nome e barra finché resta lì; quando torna a riposo sono di nuovo interi. Da verificare, con e senza boss, con i mirini al 50%, 62% e 98% per l'arma sinistra (50%, 38% e 2% per la destra), in alto (5%), al 42% e in basso (75%).
+- **21.11 Mirini.** Mirino e scritta «Ricarica» stanno sopra armi, pannello, icone e targa.
+- **21.12 Scosse.** In ogni fotogramma pannello, alloggiamenti, icone, numeri e targa (nome e barra compresi) hanno lo stesso spostamento delle armi: le distanze tra loro non cambiano. Con la scossa massima (16 px) sotto il pannello non si vede lo sfondo.
 - **21.13 Leggibilità.** A tramonto, notte e alba, con vignettatura e grana: contrasto di almeno 4,5:1 tra numeri e fondo dell'alloggiamento e tra nome del boss e targa. Alloggiamenti pieni e chiusi si distinguono anche in scala di grigi; parte piena e vuota della barra hanno un contrasto di almeno 3:1.
 - **21.14 Tocco.** Pannello e targa non intercettano i tocchi: mira e fuoco funzionano anche partendo da lì.
-- **21.15 Pulizia.** Non resta il riquadro scuro del §11.1 né testo dei potenziamenti sotto il punteggio. Le scritte temporanee (per esempio «Corazza!») restano come oggi.
-- **21.16 Caso limite.** Su ogni schermo di riferimento: punteggio `999999`, cinque bonus, cinque potenziamenti al livello 3 ed Emergenza pronta, boss in primo piano. Valgono insieme i criteri sopra e quelli della #22.
+- **21.15 Pulizia.** Non resta il riquadro scuro della 1.0.32 né testo dei potenziamenti sotto il punteggio. Le scritte temporanee (per esempio «Corazza!») restano come oggi.
+- **21.16 Caso limite.** Su ogni schermo di riferimento: punteggio `999999`, cinque bonus, cinque potenziamenti al livello 3 ed Emergenza pronta, boss in primo piano. Ad armi a riposo valgono insieme i criteri sopra e quelli della #22; con le armi puntate verso il centro vale il 21.10.
 
-**Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono, che giudica altezza, aspetto e linea bianca.
+**Conclusione.** L'altezza è approvata e non va cambiata. La scheda è conclusa solo quando l'utente ha provato la correzione sul telefono e l'ha approvata.
 
 ## Idee non ancora approvate (colonna New)
 - **#23 Livello più chiaro sulle carte delle promozioni.** Oggi «Livello 3 di 3» indica il livello che si raggiunge, ma può sembrare quello già posseduto. Scheda creata su richiesta dell'utente, **non ancora approvata** per la realizzazione: non va sviluppata né inclusa nella #5.

@@ -36,11 +36,11 @@ L'hook va attivato su ogni clone: `git config core.hooksPath .githooks`.
 - **Posti dei bonus.** `slots`, cinque elementi con la chiave del bonus o `null`. `openCrate` occupa il primo libero, `update` lo libera alla scadenza. Un posto è occupato se e solo se la chiave è in `timed`.
 - **Misure.** Due funzioni pure, che uno script Node può estrarre e verificare:
   - `hudLayout(W, H)`: diametro e centri dei cinque posti dei bonus. Il punteggio ha uno spazio fisso di 45 px per lato.
-  - `panelLayout(W, H)`: bordo superiore della plancia, lato delle icone, sei alloggiamenti fissi nell'ordine di `PERM_KEYS` (da estrarre insieme) e metà larghezza del frontale. La plancia è alta 28 px, 24 sugli schermi bassi, 34 su quelli allungati (rapporto da 2 in su), per la linea bianca degli iPhone.
-- **Ordine in `draw`.** Dentro la scossa: `drawPanelBase` → armi → `drawPanelFront` → cupola (`drawShield`) → `drawPanelSlots` → `drawBossPlate`. Poi, senza scossa: vignettatura e grana → `drawHud` (mirini, barre della vita) → punteggio → `drawBossHud` → `drawBonusHud`.
-- **Plancia.** Il frontale è un ritaglio della stessa immagine della base: copre le armi che puntano verso il centro. L'immagine esce di `PANEL_PAD` (20 px) dallo schermo, così le scosse non scoprono lo sfondo.
-- **Alloggiamenti.** L'immagine li contiene tutti chiusi dal coperchio; `drawPanelSlots` disegna sopra solo quelli dei potenziamenti posseduti. L'emergenza già usata torna coperta.
-- **Targa del boss.** `drawBossPlate` mostra nome e vita totale sopra il frontale; le barre dei singoli pezzi restano in `drawBossHud`.
+  - `panelLayout(W, H)`: bordo superiore della plancia, lato delle icone, sei alloggiamenti fissi nell'ordine di `PERM_KEYS` (da estrarre insieme) e distanza dal centro a cui il pannello comincia a scendere (`edge`). La plancia è alta 28 px, 24 sugli schermi bassi, 34 su quelli allungati (rapporto da 2 in su), per la linea bianca degli iPhone.
+- **Ordine in `draw`.** Dentro la scossa: `drawPanel` → `drawBossPlate` → particelle → armi → cupola (`drawShield`). Poi, senza scossa: vignettatura e grana → `drawHud` (mirini, barre della vita) → punteggio → `drawBossHud` → `drawBonusHud`.
+- **Plancia.** Sta sempre dietro le armi, che restano intere: quando puntano verso il centro possono coprire in parte alloggiamenti e targa. L'immagine esce di `PANEL_PAD` (20 px) dallo schermo, così le scosse non scoprono lo sfondo.
+- **Alloggiamenti.** L'immagine li contiene tutti chiusi dal coperchio; `drawPanel` disegna sopra solo quelli dei potenziamenti posseduti. L'emergenza già usata torna coperta.
+- **Targa del boss.** `drawBossPlate` mostra nome e vita totale sopra la plancia; le barre dei singoli pezzi restano in `drawBossHud`.
 - **Parti pre-calcolate.** `icons` contiene le icone (`TIMED_ICONS` e `PERM_ICONS`, riquadro 64×64) e, in `icons.panel`, metallo e coperchi della plancia. Si creano al primo uso e `resize` le svuota. `icons` si dichiara in cima perché `resize` gira all'avvio, prima delle dichiarazioni successive.
 - **Vincolo.** `panelLayout` divide la larghezza per sei: un settimo potenziamento richiede di rivederla.
 - **Da guardare sul telefono.** Leggibilità delle icone a 18-20 px; plancia e linea bianca degli iPhone; larghezza del punteggio con il carattere di Android.

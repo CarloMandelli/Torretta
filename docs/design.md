@@ -48,7 +48,7 @@ Nessun lampeggio alla scadenza. Il tempo si legge dalla lunghezza dell'anello e 
 - Fuoco e Canne migliorate: fiamma verticale piena contro due canne grigie oblique.
 
 ### Plancia della torretta (#21)
-Scelta dall'utente (proposta 2, con altezza inferiore), in attesa della prova sul telefono. Criteri in `docs/spec.md` §12.2.
+Scelta dall'utente (proposta 2, con altezza inferiore). Altezza approvata dopo la prova; le armi sempre davanti, chieste nella stessa prova, sono da riprovare sul telefono. Criteri in `docs/spec.md` §13.
 
 **Idea.** Un pannello blindato, del verde delle armi, sale dal bordo inferiore e unisce le due mitragliatrici: le icone sono incassate nel metallo, quindi allineate a qualcosa. È visibile per tutta la partita.
 
@@ -65,7 +65,8 @@ I 34 px degli schermi allungati lasciano posto alla linea bianca degli iPhone: p
 **Pannello.**
 - Sfumatura verticale `#7d8768`, `#5f6a4e`, `#353d2c`; contorno `#0b0e10` di 1 px; spigolo superiore in luce `#d3d8bd90`; un bullone per lato, accanto alla fila.
 - Bordo superiore piatto al centro, smussato ai lati, poi in discesa fino a un quarto dell'altezza ai bordi dello schermo. Prosegue 20 px fuori schermo: con le scosse non si scopre lo sfondo.
-- Ordine di disegno: base, armi, frontale, cupola dello Scudo, alloggiamenti aperti, targa; sopra tutto, i mirini. Il frontale è la parte centrale della stessa immagine, fino a 10 px oltre la fila per lato: a riposo non si nota, e copre l'arma che punta oltre il centro.
+- Ordine di disegno, dal fondo: plancia con gli alloggiamenti, targa del boss, particelle (fumo, fuoco, scintille), armi, cupola dello Scudo; poi vignettatura e grana; sopra, mirini e «Ricarica».
+- Le armi stanno sempre davanti: plancia e targa non ne nascondono mai una parte. A riposo icone, numeri e targa sono liberi; un'arma puntata verso il centro può coprirli finché resta lì.
 - Si muove con le armi durante le scosse.
 
 **Alloggiamenti.** Sei, uguali, su una riga: Canne, Corazza, Meccanico, Caricatore, Ricarica, Emergenza. Angoli di raggio 3,5, contorno `#14181b`, labbro inferiore in luce `#c9cfb04d`, che dà l'effetto incassato.

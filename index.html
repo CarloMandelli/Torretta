@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.33';
+const VERSION = '1.0.34';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -1727,14 +1727,14 @@ function hudLayout(W, H) {
   const slots = [0, 1, 2, 3, 4].map(i => ({ x: W / 2 + (i % 2 ? 1 : -1) * (free + d / 2 + (i >> 1) * (d + gap)), y: 22 }));
   return { d, slots };
 }
-// Plancia della torretta: base dietro le armi, frontale davanti con sei alloggiamenti fissi, uno per potenziamento.
-// top: bordo superiore; y0 e ch: alloggiamenti; edge: metà larghezza del frontale. Funzione pura come hudLayout
+// Plancia della torretta, dietro le armi, con sei alloggiamenti fissi: uno per potenziamento.
+// top: bordo superiore; y0 e ch: alloggiamenti; edge: dal centro a dove il pannello comincia a scendere. Funzione pura come hudLayout
 function panelLayout(W, H) {
   const long = W / H >= 2, small = !long && H < 350; // sugli schermi allungati resta spazio per la linea bianca degli iPhone
   const size = small ? 18 : 20, top = H - (long ? 34 : small ? 24 : 28), gap = long ? 4 : 1.5;
   const free = W * .34 - H * .31; // dal centro alle armi a riposo
   const w = Math.min(long ? 248 : 212, Math.max(2 * free - 4, 6 * (size + 11) + 5 * gap)), cw = (w - 5 * gap) / 6;
-  return { size, top, w, cw, ch: size + 1.5, y0: top + 2, edge: Math.max(w / 2 + 2, Math.min(w / 2 + 10, free)), xs: PERM_KEYS.map((_, i) => (W - w) / 2 + i * (cw + gap)) };
+  return { size, top, w, cw, ch: size + 1.5, y0: top + 2, edge: Math.max(w / 2 + 2, Math.min(w / 2 + 10, free)) + 8, xs: PERM_KEYS.map((_, i) => (W - w) / 2 + i * (cw + gap)) };
 }
 function housing(x, y, w, h, ...c) {
   roundRect(x + .5, y + 1.5, w - 1, h - 1, 3.5); g.fillStyle = '#c9cfb04d'; g.fill(); // labbro in luce sotto l'incavo
@@ -1742,9 +1742,9 @@ function housing(x, y, w, h, ...c) {
   g.strokeStyle = '#14181b'; g.lineWidth = 1; g.stroke();
 }
 const PANEL_PAD = 20; // la plancia esce dallo schermo: con le scosse non si scopre lo sfondo
-function panelArt() { // metallo e coperchi chiusi, pre-calcolati: base e frontale usano la stessa immagine
+function panelArt() { // metallo e coperchi chiusi, pre-calcolati
   if (icons.panel) return icons.panel;
-  const { top, w, cw, ch, y0, edge, xs } = panelLayout(W, H), m = W / 2, a = edge + 8, low = top + (H - top) * .75, main = g;
+  const { top, w, cw, ch, y0, edge: a, xs } = panelLayout(W, H), m = W / 2, low = top + (H - top) * .75, main = g;
   [icons.panel, g] = layer(W + 2 * PANEL_PAD, H - top + PANEL_PAD); g.translate(PANEL_PAD, -top);
   const side = k => [[m + k * a, top + .5], [m + k * (a + 14), top + 5.5], [m + k * (m + PANEL_PAD), low], [m + k * (m + PANEL_PAD), H + PANEL_PAD]];
   poly(grad(0, top, 0, H, '#7d8768', '#5f6a4e', '#353d2c'), [...side(-1).reverse(), ...side(1)]);
@@ -1758,13 +1758,9 @@ function panelArt() { // metallo e coperchi chiusi, pre-calcolati: base e fronta
   g = main;
   return icons.panel;
 }
-function drawPanelBase() { const c = panelArt(); g.drawImage(c, -PANEL_PAD, panelLayout(W, H).top, c.width / DPR, c.height / DPR); }
-function drawPanelFront() { // copre le armi che puntano verso il centro; a riposo coincide con la base
-  const c = panelArt(), { top, edge } = panelLayout(W, H), x = Math.ceil((W / 2 - edge) * DPR) / DPR, w = W - 2 * x;
-  g.drawImage(c, (x + PANEL_PAD) * DPR, 0, w * DPR, c.height, x, top, w, c.height / DPR);
-}
-function drawPanelSlots() { // potenziamenti posseduti, ognuno nel suo alloggiamento
-  const { size, cw, ch, y0, xs } = panelLayout(W, H);
+function drawPanel() { // pannello e potenziamenti posseduti, ognuno nel suo alloggiamento
+  const c = panelArt(), { size, top, cw, ch, y0, xs } = panelLayout(W, H);
+  g.drawImage(c, -PANEL_PAD, top, c.width / DPR, c.height / DPR);
   PERM_KEYS.forEach((k, i) => {
     const n = perms[k], once = PERMS[k].once;
     if (!n || once && n > 1) return; // mancante, o emergenza già usata: resta il coperchio
@@ -1773,13 +1769,13 @@ function drawPanelSlots() { // potenziamenti posseduti, ognuno nel suo alloggiam
     if (!once) text(n, x + size / 2 + 2, y + 5, 12, 'left');
   });
 }
-function drawBossPlate() { // targa col nome e la vita del boss, avvitata sopra il frontale
+function drawBossPlate() { // targa col nome e la vita del boss, avvitata sopra la plancia
   if (phase !== 'boss' || !boss.ready) return;
   const { top, w } = panelLayout(W, H), x = (W - w) / 2, y = top - 22;
   const main = boss.parts.filter(q => q.kind !== 'bay'), sum = k => main.reduce((t, q) => t + q[k], 0); // la stiva è facoltativa
   poly(grad(0, y, 0, top, '#4f5a61', '#39424a', '#262d32'), [[x + .5, top + .5], [x + .5, y + 5], [x + 5, y + .5], [x + w - 5, y + .5], [x + w - .5, y + 5], [x + w - .5, top + .5]]);
   g.closePath(); g.strokeStyle = '#0b0e10'; g.lineWidth = 1; g.stroke();
-  line(x + 5, y + 1.5, x + w - 5, y + 1.5, '#dde3e370', 1);
+  g.lineCap = 'round'; line(x + 5, y + 1.5, x + w - 5, y + 1.5, '#dde3e370', 1);
   for (const q of [x + 8, x + w - 8]) { disc(q, y + 7.5, 2.2, '#14181b'); disc(q - .5, y + 7, 1.5, '#b4bfc5'); }
   text('Dirigibile corazzato', W / 2, y + 11, 12); bar(x + 6, y + 15, w - 12, 6, sum('hp') / sum('hp0'), '#e4572e');
 }
@@ -1992,12 +1988,11 @@ function draw() {
   if (boss) { drawBoss(); flying.filter(p => !behind(p)).forEach(drawPlane); } // la scorta sbuca da dietro, poi passa davanti
   crates.forEach(drawCrate);
   shots.forEach(drawShot);
+  drawPanel(); drawBossPlate(); // dietro al fumo e alle armi, sempre intere
   drawParts(false);
   g.globalCompositeOperation = 'lighter'; drawParts(true); g.globalCompositeOperation = 'source-over';
-  drawPanelBase(); guns.forEach(drawGun);
-  drawPanelFront(); // davanti alle armi, che possono puntare oltre il centro
+  guns.forEach(drawGun);
   if (on('shield')) drawShield();
-  drawPanelSlots(); drawBossPlate(); // mai coperti dalla cupola
   g.restore();
   g.drawImage(vig, 0, 0, W, H);
   g.save(); g.globalAlpha = .05; g.fillStyle = grainPat; // grana della pellicola
