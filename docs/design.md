@@ -1,15 +1,31 @@
 # Design
 
-Descrive l'interfaccia attuale, compresa la plancia della torretta (#21) in attesa della prova dell'utente, più l'aspetto previsto per la scheda #5.
+Descrive l'interfaccia attuale. In attesa della prova dell'utente: la plancia della torretta (#21), i nuovi nemici (#5, dalla versione 1.0.35) e la scritta del livello sulle carte (#23, dalla versione 1.0.36).
 
 ## Schermate
 | Schermata | Contenuto |
 |---|---|
 | Iniziale | titolo, versione, istruzioni dei pollici, «Tocca per iniziare», pulsante Audio |
 | Gioco | scenario, nemici, armi, mirini, HUD |
-| Promozione | fino a tre carte con icona, nome, effetto e livello |
+| Promozione | fino a tre carte con icona, nome, effetto e scritta del livello (vedi «Carte delle promozioni») |
 | Fine partita | «Torretta distrutta», migliori punteggi, «Tocca per rigiocare», pulsante Audio |
 | Verticale | «Ruota il telefono» |
+
+### Carte delle promozioni
+Dall'alto: icona, nome, effetto e, in basso, la scritta del livello (#23), che dice che cosa succede scegliendo la carta e non si confonde con il livello già posseduto.
+
+| Potenziamento | Scritta |
+|---|---|
+| Non ancora posseduto | «Nuovo» |
+| Al livello 1 | «Livello 1 → 2» |
+| Al livello 2 | «Livello 2 → 3» |
+| Riparazione d'emergenza | «Una volta sola», mai «Nuovo» |
+
+- Al livello 3 la carta non viene più offerta.
+- Aspetto: centrata, base a `13 × f` dal fondo della carta, corpo `12 × f`, peso 600, `#9ccc65`; `f` è la riduzione dei testi sugli schermi piccoli (`drawPick`). Contrasto sulla carta circa 7:1.
+- Spazio misurato con tre carte: la scritta sta nella carta e dista dalla descrizione almeno 27 px a 568×320 e 62 px a 844×390, dal fondo della carta 11 e 12 px. Il caso più stretto è «Una volta sola».
+- Da provare sul telefono: la resa della freccia «→», che dipende dal carattere di sistema.
+- Il significato è nel testo, non nel colore. Le carte hanno un fondo proprio: scenari e livree non incidono. Nessun suono nuovo.
 
 ## Gesti
 - Trascinare: muove il mirino in modo relativo, senza coprirlo con il dito.
@@ -96,8 +112,8 @@ I 34 px degli schermi allungati lasciano posto alla linea bianca degli iPhone: p
 - Alloggiamenti aperti e chiusi si distinguono anche senza colore: icona su fondo scuro contro vite su coperchio più chiaro.
 - Audio: nessun suono nuovo; la raccolta mantiene suono e scritta.
 
-## Previsto, non ancora pubblicato: nuovi nemici (#5)
-Criteri in `docs/spec.md` §12.1. Misure e contrasti sono calcolati, non ancora visti a schermo. Coordinate in raggi dell'aereo (`r = radius(p)`), y verso il basso; `s` = ±1 per i due lati.
+## Nuovi nemici (#5)
+Pubblicati dalla versione 1.0.35, in attesa della prova dell'utente. Criteri in `docs/spec.md`, scheda #5. Misure e contrasti sono calcolati: la leggibilità si giudica sul telefono. Coordinate in raggi dell'aereo (`r = radius(p)`), y verso il basso; `s` = ±1 per i due lati.
 
 ### Caccia in picchiata
 **Idea.** Il caccia normale è di fronte: ali larghe e piatte, niente fusoliera. Quello in picchiata è visto **dall'alto, col muso verso l'arma**: una croce con fusoliera lunga e piani di coda. La forma si legge già a 10 px di raggio (avviso a 568×320).
@@ -122,9 +138,9 @@ Criteri in `docs/spec.md` §12.1. Misure e contrasti sono calcolati, non ancora 
 
 | Fase | Rotazione | `q` | Movimento e scala |
 |---|---|---|---|
-| Avviso, 1,2 s | da `φ ∓ 70°` (dal lato che riduce l'angolo) a `φ` in 0,8 s, rallentando; poi 0,4 s fermo in mira | 0,9 | quasi fermo, `z` 0,85; un riflesso alla comparsa: particella `flash`, raggio 1,5 r, 0,3 s |
-| Picchiata, 2,4 s | `φ` | 0,9 | sulla retta verso (`tx`; 0,82), fino a y 0,50; `z` da 0,85 a 0,25 |
-| Risalita, 1 s | da `φ` a 0 in 0,5 s | `0,9·cos(π·min(1, t/0,5))`: da 0,9 a −0,9 | verticale, accelerando, fino a y −0,12; `z` da 0,25 a 0,12. Si vede il ventre, muso in alto |
+| Avviso, 1,2 s | da `φ ∓ 70°` (dal lato che riduce l'angolo) a `φ` in 0,8 s, rallentando; poi 0,4 s in mira | 0,9 | fermo sul posto, `z` 0,85; un riflesso alla comparsa: particella `flash`, raggio 1,5 r, 0,3 s |
+| Picchiata, 2,4 s | `φ` | 0,9 | sulla retta verso (`tx`; 0,82), accelerando, fino a y 0,475 (`diverLow`); `z` da 0,85 a 0,25 |
+| Risalita, 1 s | da `φ` a 0 in 0,5 s | `0,9·cos(π·min(1, t/0,5))`: da 0,9 a −0,9 | richiamata senza scatti: scende ancora fino a y 0,505 al massimo, poi sale accelerando fino a y −0,12, mentre lo spostamento laterale si smorza; `z` da 0,25 a 0,12. Si vede il ventre, muso in alto |
 
 **Scie.** Solo in picchiata, da ogni estremità alare (s·1,38; 0,10·q, ruotata di `φ`): circa 45 particelle al secondo per ala, `kind: 'smoke'`, `tint: '#f4f1e8'`, raggio `max(1,6 px; 0,1 r)`, `a` 0,9, vita 0,5 s, ferme. Sono circa 45 particelle per aereo, 90 con due, sul limite comune di 500.
 
@@ -134,7 +150,7 @@ Criteri in `docs/spec.md` §12.1. Misure e contrasti sono calcolati, non ancora 
 - **Vista di fianco per la scorta**, con il muso nel verso di volo. Quella frontale sembrerebbe scivolare di lato e, a 2,6 raggi, le ali toccherebbero la coda del bombardiere. Così fianco = in formazione, fronte = libero.
 - Bombardiere e caccia in fila, alla stessa altezza e alla stessa `z`. Tra le sagome restano circa 6 px a 390 di altezza, 5 px a 320.
 - Il gruppo entra ed esce tutto da fuori schermo: nessun caccia appare o sparisce in vista.
-- **Rottura.** I superstiti virano in 0,5 s: `k` da 0 a 1, larghezza scalata di `max(0,3; abs(cos(π·k)))`, vista di fianco fino a `k` = 0,5 e poi frontale. Centro e raggio non cambiano.
+- **Rottura.** I superstiti virano in 0,5 s: `k` da 0 a 1, larghezza scalata di `max(0,3; abs(cos(π·k)))`, vista di fianco fino a `k` = 0,5 e poi frontale. Centro e raggio non fanno salti; intanto il caccia comincia ad avvicinarsi come quelli normali.
 
 Caccia di fianco (muso verso +x, specchiato come `drawBomber`), in ordine di disegno:
 
@@ -150,11 +166,11 @@ Caccia di fianco (muso verso +x, specchiato come `drawBomber`), in ordine di dis
 | Elica e ogiva | ellisse (1,18; −0,02), semiassi 0,03 × 0,42; disco (1,16; −0,02), raggio 0,07 | `rgba(225,228,226,.22)`; `#8a6a1c` |
 
 ### Scritte
-«Caccia in picchiata!» all'inizio dell'avviso; «Bombardiere scortato!» quando il primo aereo del gruppo entra nello schermo. Entrambe come «Caccia di scorta!»: `#ff8a5c`, x 0,5, y 0,62, corpo 18, 1,6 s.
+«Caccia in picchiata!» all'inizio dell'avviso; «Bombardiere scortato!» quando il primo aereo del gruppo entra nello schermo. Ognuna compare solo la prima volta in ogni partita. Entrambe come «Caccia di scorta!»: `#ff8a5c`, x 0,5, y 0,62, corpo 18, 1,6 s.
 
 ### Controlli
 - Schermi piccoli: a 568×320 il caccia in picchiata nell'avviso ha apertura alare di circa 29 px e lunghezza di circa 21 px.
-- Cielo e pollici: nessun elemento fisso nuovo; le scritte stanno al centro, sopra i potenziamenti, e svaniscono 0,4 s dopo l'inizio della prima picchiata.
+- Cielo e pollici: nessun elemento fisso nuovo; le scritte stanno al centro, sopra la plancia; quella della picchiata svanisce 0,4 s dopo l'inizio della discesa.
 - Livree e scenari: a inizio, metà e fine discesa, almeno uno tra tinta chiara e contorno ha un contrasto di circa 2,5:1 o più con il cielo, in tutte le 15 combinazioni. Il calcolo esclude nuvole, bagliore del sole e vignettatura: serve la verifica su immagini.
 - Le scie sul cielo chiaro dell'alba si vedono meno: sono un aiuto, non il segno principale.
 - Audio: nessun suono nuovo; ogni avviso di questi nemici è visivo.
@@ -162,7 +178,7 @@ Caccia di fianco (muso verso +x, specchiato come `drawBomber`), in ordine di dis
 ## Feedback
 - Scosse dello schermo, lampi, fumo, detriti, rinculo, traccianti e bossoli.
 - Vibrazione quando un'arma è colpita (dove il browser la supporta).
-- Avvisi testuali: «Attenzione!», «Nucleo scoperto!», «Razzi in arrivo!», «Caccia di scorta!».
+- Avvisi testuali: «Attenzione!», «Nucleo scoperto!», «Razzi in arrivo!», «Caccia di scorta!», «Caccia in picchiata!», «Bombardiere scortato!».
 - Armi: annerite se distrutte, fumo quando danneggiate.
 - Riparazione d'emergenza (#1, approvata dall'utente): pronta, tondo rosso con fulmine su ogni arma; usata, il tondo sparisce e l'arma riparata ha un manicotto chiaro con ghiere d'ottone. Nessuna toppa.
 

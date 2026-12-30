@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;user-sele
 <canvas id="c"></canvas>
 <script>
 // Incrementata automaticamente a ogni commit dall'hook .githooks/pre-commit
-const VERSION = '1.0.35';
+const VERSION = '1.0.36';
 const cv = document.getElementById('c');
 let g = cv.getContext('2d');
 let W, H, DPR = 1, last = 0, clock = 0, shake = 0;
@@ -2063,7 +2063,7 @@ function drawPick() {
     drawPermIcon(c.k, mid, c.y + 9 * f + icon / 2, icon);
     const y = wrapText(P.name, mid, c.y + icon + 29 * f, c.w * .9, 16 * f, '#fff4d6', 700);
     wrapText(P.desc, mid, y + 23 * f, c.w * .88, 13 * f, '#d9cfb8');
-    text(P.once ? 'Una volta sola' : `Livello ${perms[c.k] + 1} di ${CFG.permMax}`, mid, c.y + c.h - 13 * f, 12 * f, 'center', '#9ccc65', 600);
+    text(P.once ? 'Una volta sola' : perms[c.k] ? `Livello ${perms[c.k]} → ${perms[c.k] + 1}` : 'Nuovo', mid, c.y + c.h - 13 * f, 12 * f, 'center', '#9ccc65', 600);
   }
   if (ready) text('Tocca una carta', W / 2, H * .92, 14);
 }

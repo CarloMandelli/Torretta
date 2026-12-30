@@ -1,6 +1,6 @@
 # Torretta: specifica
 
-Descrive il comportamento della versione **1.0.34** (commit `db81bd4`), ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11 e §13 contengono le indicazioni a schermo pubblicate; il §12 ciò che è approvato ma **non ancora pubblicato**.
+Descrive il comportamento della versione **1.0.36**, ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11, §13 e §14 contengono le indicazioni a schermo pubblicate, il §12 i nuovi nemici pubblicati. Al momento nessuna funzione descritta qui è approvata ma non ancora pubblicata.
 
 ## 1. Partita e schermo
 - Un tocco sulla schermata iniziale avvia la partita.
@@ -29,6 +29,8 @@ Descrive il comportamento della versione **1.0.34** (commit `db81bd4`), ricavato
 |---|---|---|---|---|
 | Caccia | 7 (+5% a livello) | spara proiettili | si avvicina | 100 |
 | Bombardiere | 22 (+5% a livello) | sgancia bombe | attraversa il cielo | 300 |
+| Caccia in picchiata (dal livello 2, §12) | 4 (+5% a livello) | una raffica di 2 proiettili | scende verso un'arma e risale | 150 |
+| Bombardiere scortato (dal livello 3, §12) | un bombardiere e due caccia | bombe e proiettili | attraversa il cielo in formazione | 300 + 100 + 100 |
 | Proiettile | 1,2 | 7 | 2,6 s | 20 |
 | Bomba | 3 | 22 | 4,5 s | 20 |
 | Razzo (dal livello 2) | 1,6 | 10 | 4 s | 40 |
@@ -40,6 +42,7 @@ Descrive il comportamento della versione **1.0.34** (commit `db81bd4`), ricavato
 - Pressione = secondi nel livello + 10 × (livello − 1).
 - Intervallo tra gli aerei: il massimo tra 0,9 s, `1,6 − 0,05 × livello` e `3,5 − pressione / 40`.
 - Probabilità che sia un bombardiere: `0,15 + pressione / 300`, al massimo 0,4.
+- Dal livello 2 una quota dei caccia è in picchiata, dal 3 una quota dei bombardieri è scortata (§12). Dopo un gruppo scortato l'intervallo vale 2,3 volte.
 
 ## 6. Boss: dirigibile corazzato
 - Arriva in 8 s; finché non è in primo piano non subisce né infligge danni.
@@ -61,7 +64,7 @@ Descrive il comportamento della versione **1.0.34** (commit `db81bd4`), ricavato
 - Punteggio e potenziamenti restano.
 
 ## 8. Bonus a tempo (casse, 10 s)
-Una cassa cade dal 12% dei caccia e dal 35% dei bombardieri abbattuti.
+Una cassa cade dal 12% dei caccia, in picchiata e di scorta compresi, e dal 35% dei bombardieri abbattuti.
 
 | Bonus | Effetto |
 |---|---|
@@ -88,7 +91,7 @@ I bonus attivi si vedono ai lati del punteggio, come icone con l'anello del temp
 | Riparazione d'emergenza (una sola volta) | rimette un'arma distrutta al 50% |
 
 - A potenziamenti esauriti, dopo il boss: +30% di vita a entrambe le armi, anche a quella distrutta.
-- Un potenziamento al livello massimo non viene più offerto. La carta indica il livello che si raggiunge scegliendola: «Livello 3 di 3» compare quindi a chi è al livello 2.
+- Un potenziamento al livello massimo non viene più offerto. La carta mostra «Nuovo» se il potenziamento non è mai stato scelto, altrimenti il passaggio di livello: «Livello 1 → 2» o «Livello 2 → 3». Riparazione d'emergenza mostra «Una volta sola» (§14.1).
 - I livelli posseduti si vedono in basso al centro, nella plancia della torretta, come icone con il numero accanto (§13).
 - Ogni livello di potenziamento cambia l'aspetto delle armi.
 - Riparazione d'emergenza: pronta, un tondo rosso con un fulmine su ogni arma; usata, il tondo sparisce e l'arma riparata ha un manicotto chiaro con ghiere d'ottone. Nessuna toppa.
@@ -100,7 +103,7 @@ I bonus attivi si vedono ai lati del punteggio, come icone con l'anello del temp
 - Se il browser non permette il salvataggio, si gioca comunque.
 
 ## 11. Indicazioni a schermo pubblicate
-**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **In attesa della prova dell'utente:** #21, plancia della torretta, corretta nella 1.0.34; altezza già approvata (§13).
+**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **In attesa della prova dell'utente:** #21, plancia della torretta, corretta nella 1.0.34; altezza già approvata (§13). Sono da provare anche la #5, nuovi nemici (§12), e la #23, livello sulle carte delle promozioni (§14).
 
 Misure in pixel CSS (`W` × `H`), da verificare a 568×320, 667×375, 844×390 e 932×430. «Riposo» = mirini nella posizione di inizio partita (32% e 68% in orizzontale, 42% in verticale).
 
@@ -123,12 +126,12 @@ Icone rotonde ai lati del punteggio, alla sua altezza, ciascuna con un anello ch
 - **22.9 Leggibilità.** Sfondo scuro semitrasparente; parte piena e parte vuota dell'anello distinguibili a tramonto, notte e alba.
 - **22.10 Pulizia.** Sotto il punteggio non resta alcuna etichetta dei bonus. Durata ed effetti non cambiano.
 
-## 12. Approvato, non ancora pubblicato
+## 12. Nuovi nemici pubblicati
 
 ### 12.1 Scheda #5: nuovi nemici per livello
-Stato al 2026-12-30: sviluppata sulla 1.0.33, **non pubblicata**. Bilanciamento accettato, con una deroga al criterio 5.21 (esito sotto il criterio); si pubblica dopo la conferma del tester e il riporto sulla 1.0.34. Il confronto resta con la 1.0.32: 1.0.33 e 1.0.34 cambiano solo la grafica.
+**Pubblicata nella 1.0.35 (commit `d2e0dfc`), in attesa della prova dell'utente.** Bilanciamento accettato dal product owner, con una deroga al criterio 5.21, che resta **non concluso** (esito sotto il criterio). Il confronto è con la 1.0.32: 1.0.33 e 1.0.34 cambiano solo la grafica. In questo paragrafo «come prima» significa come nelle versioni fino alla 1.0.34.
 
-Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere scortato** dal livello 3. Prendono il posto di una parte degli aerei attuali, non si aggiungono. Compaiono solo durante le ondate. Livello 1, boss, scorta del boss, caccia e bombardieri normali restano come sono.
+Due nemici: il **caccia in picchiata** dal livello 2 e il **bombardiere scortato** dal livello 3. Prendono il posto di una parte degli altri aerei, non si aggiungono. Compaiono solo durante le ondate. Livello 1, boss, scorta del boss, caccia e bombardieri normali sono come prima.
 
 **Caccia in picchiata**
 - *Comparsa.* Quando deve arrivare un caccia, una quota è in picchiata. Al massimo due in volo; oltre, arriva un caccia normale. In ogni livello dal 2, il primo caccia dopo i 10 s è in picchiata.
@@ -141,16 +144,16 @@ Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere sc
 **Bombardiere scortato**
 - *Comparsa.* Quando deve arrivare un bombardiere, una quota ha la scorta. Un solo gruppo in volo, almeno 15 s tra una comparsa e l'altra, mai nei primi 10 s né negli ultimi 10 s delle ondate; altrimenti arriva un bombardiere normale. In ogni livello dal 3, il primo bombardiere dopo i 10 s è scortato.
 - *Compensazione.* Il gruppo occupa più intervalli: l'aereo successivo arriva dopo `convoyGap` intervalli (2,3) invece di uno.
-- *Traiettoria.* Il bombardiere attraversa il cielo come oggi (`z` 0,55). Due caccia normali volano in formazione, uno davanti e uno dietro, a 2,6 raggi del bombardiere dal suo centro.
-- *Attacco.* Il bombardiere sgancia bombe come oggi. In formazione ogni caccia spara un proiettile normale ogni 3-4 s, il primo dopo 2,5-3,5 s.
+- *Traiettoria.* Il bombardiere attraversa il cielo come prima (`z` 0,55). Due caccia normali volano in formazione, uno davanti e uno dietro, a 2,6 raggi del bombardiere dal suo centro.
+- *Attacco.* Il bombardiere sgancia bombe come prima. In formazione ogni caccia spara un proiettile normale ogni 3-4 s, il primo dopo 2,5-3,5 s.
 - *Come si riconosce.* Dalla formazione, che entra insieme da un lato. Il giocatore sceglie: prima il bombardiere, che ferma le bombe ma libera la scorta, o prima i caccia.
 - *Se cade il bombardiere.* I caccia superstiti rompono la formazione e diventano caccia normali: si avvicinano, primo colpo dopo 1-2 s, via dopo circa 4 s.
 - *Se cadono i caccia.* Il bombardiere prosegue da solo.
 - *Se non viene abbattuto.* Il gruppo esce dal lato opposto, senza penalità.
-- *Punti e casse.* Come oggi: 300 e 35% per il bombardiere, 100 e 12% per ogni caccia. Nessun premio aggiuntivo.
+- *Punti e casse.* Come prima: 300 e 35% per il bombardiere, 100 e 12% per ogni caccia. Nessun premio aggiuntivo.
 
 **Regole comuni**
-- Fine ondate: come oggi, la tregua inizia quando il cielo è vuoto, nuovi nemici compresi.
+- Fine ondate: come prima, la tregua inizia quando il cielo è vuoto, nuovi nemici compresi.
 - Promozione di metà ondate: ferma tutto; alla ripresa picchiate e formazioni continuano da dove erano.
 - Boss: nessun nemico nuovo durante lo scontro.
 - Contraerea: li colpisce come gli altri aerei. Una salva abbatte un caccia in picchiata; nel gruppo sceglie a caso.
@@ -158,10 +161,11 @@ Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere sc
 - Audio: nessun suono nuovo; esplosioni e colpi sono quelli dei caccia e dei bombardieri.
 - Vita: +5% a livello, come gli altri aerei.
 
-**Valori finali in `CFG`** (i nomi sono indicativi). Tre sono cambiati con la taratura: `diverShareUp` (era 0,01), `convoyGap` (era 2,2) e `convoyFire` (era 3,4). Con `diverShareUp` 0 la quota di picchiate resta al 12% a ogni livello e `diverShareMax` non interviene.
+**Valori pubblicati in `CFG`.** Tre sono cambiati con la taratura: `diverShareUp` (era 0,01), `convoyGap` (era 2,2) e `convoyFire` (era 3,4). Con `diverShareUp` 0 la quota di picchiate resta al 12% a ogni livello e `diverShareMax` non interviene.
 
-| Valore | Finale | Intervallo per la taratura |
+| Valore | Pubblicato | Intervallo per la taratura |
 |---|---|---|
+| `newWait` secondi iniziali del livello prima di garantire un nemico nuovo; per i gruppi anche attesa iniziale e finale | 10 | fisso |
 | `diverFrom` primo livello con le picchiate | 2 | fisso |
 | `diverShare` quota dei caccia al primo livello | 0,12 | 0,10-0,30 |
 | `diverShareUp` aumento a livello | 0 | 0-0,05 |
@@ -171,7 +175,10 @@ Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere sc
 | `diverWarn` avviso, secondi | 1,2 | 1,0-1,5 |
 | `diverDive` picchiata, secondi | 2,4 | 2,0-3,0 |
 | `diverClimb` risalita, secondi | 1 | 0,8-1,2 |
+| `diverLow` altezza a fine discesa, frazione dello schermo | 0,475 | fisso |
+| `diverFireAt` punto della discesa in cui parte la raffica | 0,45 | fisso |
 | `diverBurst` proiettili | 2 | 2-3 |
+| `diverBurstGap` secondi tra i due proiettili | 0,22 | fisso |
 | `diverPoints` punti | 150 | fisso |
 | `convoyFrom` primo livello con la scorta | 3 | fisso |
 | `convoyShare` quota dei bombardieri al primo livello | 0,20 | 0,10-0,30 |
@@ -180,8 +187,9 @@ Due nemici nuovi: il **caccia in picchiata** dal livello 2 e il **bombardiere sc
 | `convoyEvery` secondi minimi tra due gruppi | 15 | 12-20 |
 | `convoyGap` intervalli occupati dal gruppo | 2,3 | 2-3 |
 | `convoyFire` secondi minimi tra i colpi di un caccia in formazione (più 0-1 a caso) | 3 | 3,0-4,5 |
+| `convoyDist` distanza dei caccia dal bombardiere, in suoi raggi | 2,6 | fisso |
 
-Nella taratura si cambiano prima le quote, poi `convoyGap` e `convoyFire`, per ultimi vita e tempi. Gli altri valori di `CFG` non si toccano.
+In un'eventuale nuova taratura si cambiano prima le quote, poi `convoyGap` e `convoyFire`, per ultimi vita e tempi. Gli altri valori di `CFG` non si toccano.
 
 **Criteri: comportamento**
 - **5.1 Livello 1.** A parità di sequenza casuale e di comandi, il livello 1 è identico alla versione 1.0.32: stessi aerei, istanti, colpi e punti.
@@ -262,7 +270,26 @@ Le altezze si misurano dal bordo inferiore dello schermo al punto più alto del 
 
 **Conclusione.** L'altezza è approvata e non va cambiata. La scheda è conclusa solo quando l'utente ha provato la correzione sul telefono e l'ha approvata.
 
-## Idee non ancora approvate (colonna New)
-- **#23 Livello più chiaro sulle carte delle promozioni.** Oggi «Livello 3 di 3» indica il livello che si raggiunge, ma può sembrare quello già posseduto. Scheda creata su richiesta dell'utente, **non ancora approvata** per la realizzazione: non va sviluppata né inclusa nella #5.
+## 14. Carte delle promozioni
 
-L'elenco completo e aggiornato è sulla board.
+### 14.1 Scheda #23: livello più chiaro sulle carte delle promozioni
+**Pubblicata nella 1.0.36, in attesa della prova dell'utente**, che ne ha approvato la realizzazione il 2026-12-30. Sostituisce «Livello N di 3», che indicava il livello da raggiungere ma poteva sembrare quello già posseduto. Resta da provare sul telefono la resa della freccia.
+
+| Potenziamento sulla carta | Scritta |
+|---|---|
+| Mai scelto (livello 0) | «Nuovo» |
+| Al livello 1 | «Livello 1 → 2» |
+| Al livello 2 | «Livello 2 → 3» |
+| Riparazione d'emergenza | «Una volta sola», come prima |
+
+- **23.1 Testo.** Per ciascuno dei cinque potenziamenti a livelli, ai livelli 0, 1 e 2, la carta mostra esattamente la scritta della tabella. «Livello N di 3» e «Livello 0 → 1» non compaiono mai.
+- **23.2 Emergenza.** La carta mostra «Una volta sola», mai «Nuovo».
+- **23.3 Livello massimo.** Un potenziamento al livello 3 non compare tra le carte, e nemmeno l'Emergenza già scelta.
+- **23.4 Corrispondenza.** Il primo numero è il livello posseduto prima della scelta; dopo la scelta la plancia mostra il secondo, oppure 1 se la carta diceva «Nuovo».
+- **23.5 Spazio.** A 568×320 e 844×390, con tre carte e per tutti e sei i potenziamenti, la scritta sta per intero dentro la carta, su una riga, e non si sovrappone alla descrizione. Distanza minima misurata dal tester: 27 px a 568×320, 62 px a 844×390.
+- **23.6 Nessun altro effetto.** `CFG` e logica delle promozioni invariati: momenti, numero e scelta delle carte, effetti e attesa di 0,7 s.
+
+**Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono, freccia compresa.
+
+## Idee non ancora approvate (colonna New)
+L'elenco aggiornato è sulla board.

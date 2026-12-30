@@ -45,8 +45,8 @@ L'hook va attivato su ogni clone: `git config core.hooksPath .githooks`.
 - **Vincolo.** `panelLayout` divide la larghezza per sei: un settimo potenziamento richiede di rivederla.
 - **Da guardare sul telefono.** Leggibilità delle icone a 18-20 px; plancia e linea bianca degli iPhone; larghezza del punteggio con il carattere di Android.
 
-## Previsto, non ancora pubblicato: scheda #5
-Comportamento, valori e criteri in `docs/spec.md` §12.1. I nemici nuovi restano in `planes`, con campi in più: contraerea, mira, fine ondate ed esplosioni li trattano già come aerei.
+## Nuovi nemici: picchiata e bombardiere scortato (#5)
+Pubblicati dalla 1.0.35, in attesa della prova sul telefono. Comportamento, valori e criteri in `docs/spec.md` §12.1; i valori sono in `CFG` (`newWait`, `diver…`, `convoy…`). I nemici nuovi stanno in `planes`, con campi in più: contraerea, mira, fine ondate ed esplosioni li trattano già come aerei.
 
 | Campo | Su chi | Significato |
 |---|---|---|
@@ -54,16 +54,16 @@ Comportamento, valori e criteri in `docs/spec.md` §12.1. I nemici nuovi restano
 | `x0`, `y0`, `dx`, `phi` | picchiata | partenza, spostamento orizzontale, rotazione del muso verso l'arma |
 | `convoy` | bombardiere | ha (o aveva) la scorta |
 | `lead` | caccia di scorta | il suo bombardiere; `null` dopo la rottura |
-| `turn` | scorta | virata da vista di fianco (0) a frontale (1), solo per il disegno |
-| `back` | superstite fuori dai bordi | sta rientrando: non rimbalza finché non è dentro |
+| `dir`, `turn` | scorta | verso di volo; virata da vista di fianco (0) a frontale (1). Solo per il disegno |
+| `back` | superstite oltre i margini (5% per lato) | sta rientrando: non rimbalza finché non è dentro |
 
-- **Comparsa.** `addPlane` sceglie il tipo e restituisce gli intervalli occupati (1, oppure `convoyGap`), che `updateLevel` moltiplica per `spawn`. `dived` e `convoyAt` (per livello) danno la garanzia del primo e la distanza tra i gruppi; `seen` (per partita) le scritte.
+- **Comparsa.** `addPlane` sceglie il tipo con `wantDiver` e `wantConvoy` (quote per livello da `share`), crea il nemico con `addDiver` o `addConvoy` e restituisce gli intervalli occupati (1, oppure `convoyGap`), che `updateLevel` moltiplica per la durata di un intervallo per ottenere `spawn`. `dived` e `convoyAt` (per livello) danno la garanzia del primo e la distanza tra i gruppi; `seen` (per partita) fa mostrare ad `announce` ogni scritta una volta sola.
 - **Livello 1.** Il controllo del livello precede ogni estrazione: nessuna chiamata in più a `Math.random`.
-- **Picchiata.** La posizione è funzione della sola età: durate indipendenti dal passo, nessuno scatto tra le fasi. L'arma scelta si ricontrolla a ogni colpo; la traiettoria non cambia se cade.
-- **Formazione.** I caccia hanno la velocità del bombardiere, `z` fissa e nessun rimbalzo.
-- **Rottura.** In `killPlane`, qualunque sia la causa: i superstiti ripartono dalla posizione e dalla `z` che hanno.
+- **Picchiata.** In `flyDiver` la posizione è funzione della sola età: durate indipendenti dal passo, nessuno scatto tra le fasi. L'arma scelta si ricontrolla a ogni colpo; la traiettoria non cambia se cade.
+- **Formazione.** I caccia stanno a `convoyStep` dal bombardiere e hanno la velocità del bombardiere, `z` fissa e nessun rimbalzo.
+- **Rottura.** `killPlane` chiama `breakConvoy`, qualunque sia la causa: i superstiti ripartono dalla posizione e dalla `z` che hanno.
 - **Entrata e uscita.** Il gruppo nasce tutto fuori schermo: a 568×320 il caccia di coda parte da circa -0,33. Il filtro di `planes` toglie quindi solo chi supera il bordo verso cui vola; per la scorta conta il bombardiere, con un margine che lascia uscire anche la coda.
-- **Disegno.** Sagome in `docs/design.md`. Il relitto copia `diver`, `phi`, `age` e `turn`, così conserva l'aspetto del momento.
+- **Disegno.** `drawPlane` usa `drawDiver` (rotazione e prospettiva da `diverPose`) per la picchiata e `drawFighterSide` per la scorta, che dopo la rottura passa a `drawFighter` a metà virata. L'ordine resta quello degli aerei: dal più lontano al più vicino, secondo `z`. Sagome in `docs/design.md`. Il relitto copia `diver`, `phi`, `age`, `dir` e `turn`, così conserva l'aspetto del momento.
 
 **Rischi.** Fino a due picchiate vicine e grandi a fine discesa: il costo di `drawPlane` cresce con l'area e le scie usano fino a 90 particelle su 500; da provare su un telefono lento. A 568×320 la picchiata nell'avviso è piccola: riconoscibilità da verificare.
 
