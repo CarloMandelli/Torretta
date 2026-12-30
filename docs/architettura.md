@@ -7,7 +7,7 @@ HTML, CSS e JavaScript senza librerie, build o server. Canvas 2D per la grafica,
 | File | Ruolo |
 |---|---|
 | `index.html` | tutto il gioco |
-| `manifest.webmanifest` | avvio a schermo intero in orizzontale dalla schermata Home |
+| `manifest.webmanifest` | avvio a schermo intero in orizzontale dalla schermata Home, icone per l'installazione |
 | `README.md` | istruzioni e regole (inglese) |
 | `.githooks/pre-commit` | incrementa l'ultima cifra di `VERSION` a ogni commit |
 
@@ -319,7 +319,7 @@ DELETE FROM partite WHERE giocatore = 'IMPRONTA';
 Il secondo impedisce a un invio ripetuto di rimettere il punteggio. Chi è stato cancellato può comunque tornare con una nuova partita, e si perde anche un suo eventuale migliore autentico. In caso di errore, Time Travel di D1 riporta l'**intero** database a un momento degli ultimi 7 giorni, compresi i dati che un giocatore ha cancellato nel frattempo: solo in casi gravi.
 
 ## Pagina «Privacy» e cancellazione dei dati (#25)
-**Pubblicata con la 1.0.38, in attesa della prova dell'utente sul telefono.** Requisiti, testi e criteri in `docs/spec.md` §16, aspetto in `docs/design.md`.
+**Pubblicata con la 1.0.38 e approvata dall'utente dopo la prova.** Requisiti, testi e criteri in `docs/spec.md` §16, aspetto in `docs/design.md`.
 
 ### Server
 `POST /cancella` (funzione `cancella`), corpo `{giocatore}`, risposta 200 `{cancellati}`: `true` se c'era almeno una riga in una delle due tabelle. Un solo `batch` di D1, quindi una sola transazione:
@@ -420,6 +420,69 @@ Codice della classifica estratto da `index.html`, con risposte del server simula
 | rifiutato o senza risposta | confermata | niente, e nessun invio successivo |
 
 **Da provare sul telefono:** apertura di GitHub da Safari, dal gioco nella schermata Home e da Chrome a schermo intero; trascinamento a partire da un pulsante della pagina, che non deve scorrere, ingrandire o ricaricare.
+
+## Icona del gioco (#26)
+**Pubblicata con la 1.0.39, in attesa della prova dell'utente sul telefono.** L'utente ha scelto la proposta C, «la torretta al tramonto». Disegno in `docs/design.md`, criteri in `docs/spec.md` §17.
+
+### Nessun file in più
+Le immagini sono incorporate come testo (`data:`) nei due file esistenti.
+
+| Dove | Che cosa | Per chi |
+|---|---|---|
+| `index.html`, `<link rel="icon">` | un solo SVG semplificato; una media query toglie le fasce colorate sotto i 24 px | scheda del browser |
+| `index.html`, `<link rel="apple-touch-icon">` | PNG 180×180 | schermata Home di iPhone |
+| `manifest.webmanifest`, `icons` | PNG 192×192, `purpose` `any` | Android e altri |
+| `manifest.webmanifest`, `icons` | PNG 512×512, `purpose` `any maskable` | Android: icona adattiva e schermata d'avvio |
+
+| Immagine | Byte | Caratteri come testo |
+|---|---|---|
+| SVG | 777 | |
+| PNG 180 | 6.615 | 8.842 |
+| PNG 192 | 7.166 | 9.578 |
+| PNG 512 | 42.761 | 57.038 |
+
+`index.html` passa da 155.055 a 165.044 byte, `manifest.webmanifest` da 200 a 66.998. L'avvio non cambia: mediana 62,7 ms prima, 60,3 dopo.
+
+- **Disegno unico per i telefoni.** Quadrato pieno fino ai bordi, senza trasparenze né angoli arrotondati: il ritaglio lo fa il telefono. Ciò che conta sta nel cerchio centrale di raggio 40% del lato, la zona sicura delle icone «maskable». Per questo il 512 serve a entrambi gli usi: di norma `any maskable` è sconsigliato perché aggiunge margine, ma qui il margine è già nel disegno.
+- **Fasce colorate a 16 px.** Nella scheda di Chromium restano visibili nonostante la media query. Differenza accettata dall'orchestratore.
+- **Colori.** 180 e 192 hanno i colori ridotti. Il 512 è a colori pieni: con 256 colori pesava meno della metà, ma nel sole e nel cielo si vedevano bande.
+- **Rischio su Android.** Quando Chrome installa il gioco, l'app creata contiene anche gli indirizzi delle icone, e qui l'indirizzo è l'immagine intera: 57.038 caratteri per il 512. Non risulta un limite documentato. Se l'installazione fallisse o l'icona mancasse, la prima cosa da provare è un 512 più leggero, prima dei file a parte.
+- **PNG e non SVG per i telefoni.** L'SVG nel manifest ha funzionato su iPhone nella prova, ma Chrome su Android manda al servizio che crea l'app i dati di un'icona `data:` così come sono: con un SVG l'esito non è verificato.
+- **Statica e non da canvas.** Una `apple-touch-icon` creata con canvas ha funzionato nella prova, ma il manifest non può usarla e aggiungerebbe codice all'avvio.
+- **Rifare le immagini.** Si ricavano dal disegno di `docs/design.md` con script temporanei, fuori dal repository. Se cambia il disegno si rifanno tutte e quattro.
+
+### Che cosa funziona
+| Caso | Esito | Fonte |
+|---|---|---|
+| iPhone, `apple-touch-icon` `data:` PNG o da canvas | **funziona** | prova su simulatore iOS 26.5 |
+| iPhone, `icons` del manifest `data:`, PNG o SVG | **funziona** | prova su simulatore iOS 26.5 |
+| iPhone con iOS 18 o precedente | **probabilmente no**: comparirebbe una lettera su sfondo colorato. **Limite accettato dall'utente** | nel codice di WebKit le icone `data:` sono accettate dal febbraio 2025; ci sono nel ramo di Safari 26, non in quello di Safari 18.4-18.6. Non provato |
+| Chrome, manifest con PNG `data:` | nessun errore, gioco installabile. Senza `icons`, come fino alla 1.0.38, mancava un'icona adatta | prova su Chrome 159 per computer |
+| Chrome Android, installazione | **dovrebbe funzionare**: il codice prevede le icone `data:` | codice di Chromium. Da provare |
+| Scheda del browser, SVG `data:` | SVG ammesso da Chrome e da Safari 26 in poi; prima nessuna icona | caniuse; WebKit 27.3 la carica anche come `data:` |
+
+Se ci sono entrambe, su iPhone `apple-touch-icon` ha la precedenza sul manifest (WebKit). iPhone ignora `purpose`.
+
+### Icona già aggiunta e dati salvati
+| | iPhone | Android (Chrome) |
+|---|---|---|
+| L'icona già presente si aggiorna? | **No**: cambiata l'icona nel manifest e riaperto due volte il gioco, è rimasta la vecchia (simulatore 26.5) | **Forse, dopo qualche giorno**, solo se è installato come app: Chrome controlla il manifest circa una volta al giorno, aggiorna con telefono in carica e Wi-Fi e può chiedere conferma. Fino alla 1.0.38 il manifest non aveva icone, quindi può essere un semplice collegamento: in quel caso va riaggiunto |
+| Togliere l'icona cancella i dati? | **Sì.** Il telefono avvisa: «Rimuovendo il segnalibro, ne eliminerai anche tutti i dati». Riaggiunto il gioco, `localStorage` era vuoto | **Di norma no**: i dati stanno nel profilo di Chrome, condivisi con il browser. Si perdono cancellando i dati del sito o di Chrome |
+
+**Su iPhone** ogni icona ha una memoria propria, separata da Safari e dalle altre copie. Togliere e riaggiungere il gioco fa quindi perdere punteggi personali, scelta dell'audio e codice della classifica globale: si diventa un giocatore nuovo e la vecchia riga resta in classifica, senza più modo di cancellarla dal gioco.
+- **Non consigliare** di rifare l'icona senza dirlo. Chi tiene ai propri dati conserva quella vecchia: il gioco funziona uguale.
+- Chi vuole comunque la nuova, e non vuole lasciare la vecchia riga, usa prima «Cancella i miei dati» nella pagina «Privacy».
+- Aggiungere una seconda icona senza togliere la prima non cancella nulla, ma la nuova copia parte da zero.
+
+### Se Android non mostrasse l'icona
+Prima si prova un 512 sotto i 32.000 caratteri. Se non basta, si propongono file PNG veri, `icona-192.png` e `icona-512.png`, per il manifest. È un'eccezione alla regola del file unico e la decide l'utente. Per iPhone non serve: iOS 26 accetta l'icona incorporata e le versioni precedenti non interessano.
+
+### Da provare sul telefono
+1. iPhone con iOS 26 o successivo: icona nell'anteprima di «Aggiungi a Home» e poi sulla schermata. Si può fare **senza togliere** quella esistente.
+2. Android: «Installa app», icona con il ritaglio del telefono, schermata d'avvio.
+3. In entrambi: avvio a schermo intero e in orizzontale come prima.
+
+Si pubblica con un normale push: il server non c'entra.
 
 ## Qualità: stato attuale
 - **Nessun test automatico**, nessun `package.json`. La verifica si fa a mano sul telefono.

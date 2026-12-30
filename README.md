@@ -22,6 +22,12 @@ Safari on iPhone doesn't let web pages go full screen, so add the game to the ho
 2. Choose **Add to Home Screen**.
 3. Launch Torretta from the new icon: it opens full screen, without the browser bars.
 
+### If you already have an older icon
+An icon that is already on the home screen may not change by itself, and the game works the same with the old one.
+
+- **iPhone: removing the icon deletes the data saved by that copy of the game.** You lose your personal best scores and sound setting, and you become a new player in the global ranking. The old row stays there and can no longer be deleted from the game, so if you don't want to leave it, delete it first from the game's **Privacy** page. Keep the old icon if you care about your scores.
+- **Android:** removing the icon normally keeps the data, because it belongs to Chrome. Clearing the site or browser data deletes it.
+
 ## Run locally
 
 ```sh

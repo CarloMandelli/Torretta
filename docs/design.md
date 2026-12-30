@@ -1,6 +1,6 @@
 # Design
 
-Descrive l'interfaccia della versione 1.0.38. Quella della 1.0.37 è approvata dall'utente dopo la prova (#21, #5, #23 e #24 comprese). **La pagina «Privacy» (#25), pubblicata nella 1.0.38, è in attesa della prova dell'utente.**
+Descrive l'interfaccia della versione 1.0.39. Quella della 1.0.38 è approvata dall'utente dopo la prova (#21, #5, #23, #24 e #25 comprese). **L'icona del gioco (#26), pubblicata nella 1.0.39, è in attesa della prova dell'utente.**
 
 ## Schermate
 | Schermata | Contenuto |
@@ -346,7 +346,7 @@ Approvate dall'utente il 2026-12-30, con riquadri ancora ad altezza fissa. Ognun
 12. Schermata iniziale con nota sulla privacy (nell'immagine un testo provvisorio, più corto) e suggerimento per iPhone.
 
 ## Pagina Privacy (#25)
-**Pubblicata nella 1.0.38, in attesa della prova dell'utente.** Immagini approvate dall'utente il 2026-12-30, con il nuovo primo paragrafo. Criteri e testi esatti in `docs/spec.md` §16: qui non si ripetono per intero. Misure in pixel CSS; `pb` = 21 se `W / H` ≥ 2, altrimenti 8, come nella #24. Le larghezze sono misurate con il carattere di sistema del computer di prova e con lo stesso allargato del 10%.
+**Pubblicata nella 1.0.38 e approvata dall'utente dopo la prova.** Immagini approvate prima, il 2026-12-30, con il nuovo primo paragrafo. Criteri e testi esatti in `docs/spec.md` §16: qui non si ripetono per intero. Misure in pixel CSS; `pb` = 21 se `W / H` ≥ 2, altrimenti 8, come nella #24. Le larghezze sono misurate con il carattere di sistema del computer di prova e con lo stesso allargato del 10%.
 
 ### Pulsante «Privacy»
 Stesso posto nella schermata iniziale e a fine partita: sopra il pulsante Audio, nella fascia a destra della classifica globale, prima vuota. Gli altri elementi delle due schermate sono rimasti dov'erano; è cambiato solo il corpo di una riga nella schermata iniziale.
@@ -439,6 +439,68 @@ Approvate dall'utente il 2026-12-30.
 10. Server senza risposta.
 11. Memoria non disponibile.
 12. Aree di tocco evidenziate, solo per la verifica: le due schermate e la pagina.
+
+## Icona del gioco (#26): la torretta al tramonto
+**Pubblicata nella 1.0.39, in attesa della prova dell'utente.** Disegno scelto dall'utente sulle immagini il 2026-12-30, senza modifiche. La torretta di fronte, con due armi alzate a V contro un grande sole. Come l'icona viene fornita al telefono (formati, file) lo definisce l'architetto.
+
+### Regole comuni
+- Griglia 512 × 512, origine in alto a sinistra, y verso il basso. I rettangoli sono scritti (x; y; larghezza; altezza). Gli elementi si disegnano nell'ordine elencato.
+- Niente testo, ombre sfumate o filtri. Fondo pieno fino ai bordi, senza trasparenza e senza angoli arrotondati: li taglia il telefono.
+- **Zona sicura:** cerchio con centro (256; 256) e raggio 204,8. Tutto ciò che serve a riconoscere l'icona sta dentro; fuori restano solo fondo e decorazioni che si possono perdere. La stessa immagine vale quindi per iPhone, Android e ritaglio «maskable».
+- **Versioni semplificate** per 32 e 16 px: stessa griglia, colori piatti, nessun contorno. Non si usano con il ritaglio «maskable».
+- **Acciaio:** sfumatura lineare da sinistra a destra del pezzo, nelle sue coordinate locali: `#4a565e` 0, `#e3eaed` 0,35, `#84929a` 0,65, `#39444b` 1. È più chiaro che nel gioco, per staccare dal cielo.
+- **Verde:** sfumatura verticale sul pezzo: `#98a184` 0, `#5f6a4e` 0,5, `#2b3124` 1.
+- **Tramonto:** sfumatura verticale da y 0 a 512, come il cielo del gioco: `#0f1b31` 0, `#2c4670` 0,3, `#8d7f92` 0,58, `#dc9f78` 0,78, `#f7d29c` 1.
+- **Colori delle armi:** nel gioco le due mitragliatrici sono uguali, d'acciaio; a distinguerle è il mirino, arancio `#ffb04a` a sinistra e turchese `#7fe0d4` a destra. L'icona riprende questi due colori nelle fasce delle armi.
+
+### Versione intera
+1. Fondo: tramonto.
+2. Sole: disco (256; 248), raggio 196, sfumatura radiale dal centro: `#fff8e4` 0, `#fbd9a0` 0,7, `#f2b87e` 1.
+3. Colline lontane, `#6c6676`: (0; 372) (90; 344) (180; 368) (270; 338) (370; 366) (450; 340) (512; 360) (512; 512) (0; 512).
+4. Cupola: mezza ellisse superiore, centro (256; 356), semiassi 124 × 134, verde, contorno `#14181b` tratto 9, giunti tondi.
+5. Riflesso: arco di ellisse, semiassi 112 × 122, da (222; 240) a (290; 240) passando in alto, tratto 7, `#d3d8bd` con opacità 0,6, estremità tonde.
+6. Arma sinistra: `translate(204 316) rotate(-19)`, fascia `#ffb04a`. Arma destra: `translate(308 316) rotate(19)`, fascia `#7fe0d4`.
+7. Base: rettangolo (118; 348; 276; 80), angoli 8, sfumatura verticale `#7d8768`-`#353d2c`, contorno `#14181b` tratto 9, giunti tondi.
+8. Fascia d'ottone: rettangolo (123; 353; 266; 13), `#d8a53c`.
+9. Bulloni: dischi a y 386, x 156, 206, 256, 306 e 356, raggio 7, `#b4bfc5`.
+10. Terreno, `#222824`, copre il fondo della base: (0; 424) (120; 404) (256; 416) (400; 402) (512; 422) (512; 512) (0; 512).
+
+Arma, in coordinate locali con la volata verso −y, nell'ordine; contorno `#14181b`, tratto 7, giunti tondi:
+
+| Pezzo | Forma | Colore |
+|---|---|---|
+| Feritoia, senza contorno | rettangolo (−37; −36; 74; 62), angoli 16 | `#0b0e10` |
+| Canna | rettangolo (−12; −190; 24; 90) | acciaio |
+| Volata | rettangolo (−20; −208; 40; 38), angoli 6 | acciaio |
+| Manicotto | poligono (−20; −116) (20; −116) (25; 12) (−25; 12) | acciaio |
+| Fori, senza contorno | dischi (0; −96) e (0; −73), raggio 6,5 | `#0a0c0e` |
+| Fascia | rettangolo (−27; −50; 54; 26), angoli 5 | arancio o turchese |
+
+**Scelte volute**, nate disegnando la prima proposta:
+- Nessuna feritoia al centro della cupola: con le due armi sembrava la faccia di un robot.
+- Le armi escono da due feritoie davanti alla cupola, non da dietro; sono più grosse e più chiare.
+- Cupola più alta e base più larga.
+- Terreno scuro anche nelle versioni piccole.
+
+### Versioni a 32 e 16 px
+Nell'ordine:
+1. Fondo `#2c4670`.
+2. Sole: disco (256; 240), raggio 216, `#f7d29c`.
+3. In `#14181b`: terreno, rettangolo (0; 416; 512; 96); cupola, mezza ellisse superiore con centro (256; 368) e semiassi 104 × 88; base, rettangolo (96; 352; 320; 80).
+4. Armi: `translate(206 324) rotate(-21)` e `translate(306 324) rotate(21)`, rettangolo locale (−29; −226; 58; 240), `#14181b`.
+5. Solo a 32 px, su ogni arma la fascia: rettangolo locale (−29; −120; 58; 44), `#ffb04a` a sinistra e `#7fe0d4` a destra. A 16 px non c'è.
+
+Un solo SVG contiene le due versioni piccole. **Differenza accettata:** nella scheda di Chromium, a 16 px, le fasce colorate restano visibili, perché il browser rimpicciolisce l'immagine più grande. L'icona resta leggibile.
+
+### Proposte scartate
+- **A, stemma con le armi incrociate:** in piccolo diventava una X, simile a un pulsante di chiusura.
+- **B, mirino con il caccia:** segno comune a molti giochi; in piccolo l'aereo si riduceva a una barra con un punto.
+
+### Controlli
+- Zona sicura, per calcolo: le volate arrivano a circa 194 dal centro su 204,8. Solo gli spigoli bassi della base toccano il limite (circa 206 a sinistra, contorno compreso): un ritaglio a cerchio può sfiorarli senza conseguenze.
+- In piccolo: a 16 px ogni arma è larga 1,8 px.
+- Il significato non dipende solo dal colore: conta la sagoma scura contro il sole.
+- L'icona non compare durante il gioco: scenari, livree, pollici e suoni non sono interessati.
 
 ## Feedback
 - Scosse dello schermo, lampi, fumo, detriti, rinculo, traccianti e bossoli.

@@ -1,6 +1,6 @@
 # Torretta: specifica
 
-Descrive il comportamento della versione **1.0.38**, ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11, §13 e §14 contengono le indicazioni a schermo pubblicate, il §12 i nuovi nemici pubblicati: tutti approvati dall'utente. Anche il §15, classifica globale, è pubblicato e approvato. **Il §16, pagina «Privacy» e cancellazione dei propri dati, è pubblicato e in attesa della prova dell'utente.** Nessuna funzione descritta qui è approvata ma non ancora pubblicata.
+Descrive il comportamento della versione **1.0.39**, ricavato dal codice di `index.html`. I criteri sono verificabili, ma questo documento non ne attesta l'esecuzione. I valori numerici stanno nell'oggetto `CFG`. I §11, §13 e §14 contengono le indicazioni a schermo pubblicate, il §12 i nuovi nemici pubblicati: tutti approvati dall'utente. Anche il §15, classifica globale, è pubblicato e approvato. Anche il §16, pagina «Privacy» e cancellazione dei propri dati, è pubblicato e approvato. **Il §17, icona del gioco, è pubblicato e in attesa della prova dell'utente.** Nessuna funzione descritta qui è approvata ma non ancora pubblicata.
 
 ## 1. Partita e schermo
 - Un tocco sulla schermata iniziale avvia la partita.
@@ -104,7 +104,7 @@ I bonus attivi si vedono ai lati del punteggio, come icone con l'anello del temp
 - L'elenco delle proprie partite resta solo nel browser. Al server della classifica globale vanno punteggio e livello delle partite iniziate con la connessione, con un codice casuale (§15).
 
 ## 11. Indicazioni a schermo pubblicate
-**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **Approvate dopo la prova della 1.0.36 (2026-12-30):** #21, plancia della torretta (§13), #5, nuovi nemici (§12), e #23, livello sulle carte delle promozioni (§14). **Approvata dopo la prova della 1.0.37 (2026-12-30):** #24, classifica globale (§15). **In attesa della prova dell'utente:** #25, pagina «Privacy» e cancellazione dei propri dati (§16), nella 1.0.38.
+**Approvate dall'utente** dopo la prova della 1.0.32: #22 (bonus a tempo) e #1, compreso il nuovo aspetto della Riparazione d'emergenza (§9). **Approvate dopo la prova della 1.0.36 (2026-12-30):** #21, plancia della torretta (§13), #5, nuovi nemici (§12), e #23, livello sulle carte delle promozioni (§14). **Approvata dopo la prova della 1.0.37 (2026-12-30):** #24, classifica globale (§15). **Approvata dopo la prova della 1.0.38:** #25, pagina «Privacy» e cancellazione dei propri dati (§16). **In attesa della prova dell'utente:** #26, icona del gioco (§17), nella 1.0.39.
 
 Misure in pixel CSS (`W` × `H`), da verificare a 568×320, 667×375, 844×390 e 932×430. «Riposo» = mirini nella posizione di inizio partita (32% e 68% in orizzontale, 42% in verticale).
 
@@ -429,7 +429,7 @@ Misure a 568×320, 667×375, 844×390 e 932×430.
 Nomi o soprannomi, account, recupero su un altro dispositivo, classifiche per periodo, classifica visibile dalla schermata iniziale.
 
 ## 16. Pagina «Privacy» e cancellazione dei propri dati (scheda #25)
-**Pubblicata nella 1.0.38, in attesa della prova dell'utente sul telefono.** Prima della pubblicazione, il 2026-12-30, l'utente ha approvato la forma, poi le immagini con il testo del §16.2. Marcature **[U]**, **[O]** e **[PO]** come nel §15.
+**Pubblicata nella 1.0.38 e approvata dall'utente dopo la prova sul telefono.** Prima della pubblicazione, il 2026-12-30, l'utente ha approvato la forma, poi le immagini con il testo del §16.2. Marcature **[U]**, **[O]** e **[PO]** come nel §15.
 
 ### 16.1 Regole
 **Pagina**
@@ -511,12 +511,52 @@ Misure a 568×320, 667×375, 844×390 e 932×430.
 - **PR.12 Gioco invariato.** `CFG`, controlli, suoni e regole della classifica non cambiano; nessuna libreria. Il README descrive cancellazione, conservazione e contatto in modo coerente con la pagina, con le precisazioni del §16.2.
 - **PR.13 Schermata iniziale.** La riga «Un pollice per lato…» ha corpo 14 se la larghezza è minore di 600 px, 16 altrimenti. Sta su una riga sola, senza toccare altri elementi. Sotto i 600 px anche il suggerimento per iPhone si riduce, da corpo 13 a 12, per non entrare nell'area di tocco dell'Audio.
 
-**Pubblicazione e conclusione.** Il server si pubblica prima del gioco. La scheda è conclusa solo dopo la prova dell'utente sul telefono.
+**Conclusione.** Scheda conclusa: l'utente l'ha approvata dopo la prova sul telefono.
 
 ### 16.5 Limiti noti
 - Si cancella solo dal browser che ha il codice. Chi ha cambiato telefono o svuotato i dati del browser non può dimostrare qual è la sua riga.
 - Se la rete cade mentre si chiede un gettone, la richiesta può arrivare al server dopo la cancellazione. Resterebbero un'impronta e un'ora, eliminate entro circa 8 giorni; in classifica non compare nulla.
 - Per scrivere nelle issue serve un account GitHub.
+
+## 17. Icona del gioco (scheda #26)
+**Pubblicata nella 1.0.39, in attesa della prova dell'utente sul telefono.** Fino alla 1.0.38 il gioco non aveva icone. Marcature **[U]** e **[PO]** come nel §15.
+
+### 17.1 Regole
+- [U] L'icona è la proposta C, «la torretta al tramonto», senza modifiche. Disegno e misure in `docs/design.md`.
+- [PO] Si vede nella scheda del browser, nella schermata Home di iPhone e nell'app installata su Android.
+- [PO] A 32 e 16 px si usa la versione semplificata della stessa proposta.
+- [PO] Il fondo è pieno fino ai bordi, senza trasparenza e senza angoli arrotondati: li taglia il telefono.
+- [U] Gli iPhone con iOS 18 o precedente non interessano. L'icona vale quindi da **iOS 26**, e non servono file PNG a parte.
+- Scelta dell'architetto: le icone sono incorporate come `data:` in `index.html` e `manifest.webmanifest`. Dettagli in `docs/architettura.md`.
+
+**Icona già aggiunta e dati salvati**
+
+| | iPhone | Android (Chrome) |
+|---|---|---|
+| L'icona già presente si aggiorna? | No | Forse, dopo qualche giorno, solo se il gioco è installato come app |
+| Togliere il gioco dalla Home cancella i dati? | **Sì:** punteggi personali, scelta dell'audio e codice della classifica | Di norma no: i dati stanno in Chrome. Si perdono cancellando i dati del sito o del browser |
+| Aggiungere una seconda copia | Non tocca la prima, ma la nuova parte da zero | Non verificato |
+
+Per iPhone è l'esito di una prova su simulatore iOS 26.5, per Android una verifica su documentazione e codice, non su un telefono. Chi su iPhone toglie e riaggiunge il gioco diventa un giocatore nuovo; la vecchia riga resta in classifica e dal gioco non si può più cancellare. Per non lasciarla si usa prima «Cancella i miei dati» in «Privacy». Chi tiene ai propri dati conserva l'icona vecchia: il gioco funziona uguale.
+
+### 17.2 Criteri di accettazione
+- **IC.1 Disegno.** A 512 px l'icona corrisponde alla proposta C di `docs/design.md`: stessi elementi, posizioni e colori.
+- **IC.2 Scheda del browser.** In Chrome e in Safari 26 o successivo, su computer, compare l'icona, non quella generica. A 32 e 16 px è la versione semplificata e si riconoscono cupola, due canne e sole.
+- **IC.3 iPhone.** Da iOS 26, «Aggiungi alla schermata Home» mostra l'icona, nitida, da un'immagine di almeno 180×180 px, e non una miniatura della pagina o una lettera. Nome «Torretta».
+- **IC.4 Android.** L'app installata da Chrome mostra l'icona, con immagini di 192×192 e 512×512 px. Con il ritaglio rotondo e con quello ad angoli arrotondati, torretta e canne restano intere e non compaiono bordi bianchi o vuoti.
+- **IC.5 Fondo.** Ogni punto delle immagini è opaco, angoli compresi.
+- **IC.6 Nessun 404.** Aprendo il gioco, aggiungendolo alla Home e installandolo, nessuna richiesta di icone o del manifest fatta dalla pagina o dal manifest, cioè dentro `/Torretta/`, dà errore 404. Sono escluse le richieste che il sistema fa da solo alla radice del dominio (§17.3), purché l'icona compaia comunque.
+- **IC.7 Dati salvati.** Il README avvisa che su iPhone togliere il gioco dalla Home cancella punteggi personali, scelta dell'audio e codice della classifica, che la vecchia riga resta salvo cancellarla prima da «Privacy», e che l'icona già presente non si aggiorna. L'utente riceve lo stesso avviso prima della prova, con il suggerimento di provare su una seconda copia senza togliere la prima.
+- **IC.8 Gioco invariato.** `CFG`, controlli, grafica di gioco, suoni, punteggi, classifica e server non cambiano. Aggiornare la pagina senza toccare la Home conserva punteggi, codice e scelta dell'audio. Il gioco aperto dalla Home resta a schermo intero e in orizzontale come nella 1.0.38.
+- **IC.9 File.** Nessun file nuovo, nessuna libreria, nessuna immagine caricata da altri siti: tutte le icone sono `data:` in `index.html` e `manifest.webmanifest`.
+
+**Conclusione.** La scheda è conclusa solo dopo la prova dell'utente sul telefono. Se su Android l'icona non compare, i file PNG a parte tornano una domanda per l'utente.
+
+### 17.3 Limiti noti
+- Su iPhone con iOS 18 o precedente può comparire una lettera al posto dell'icona. Limite accettato dall'utente.
+- Nelle versioni di Safari precedenti alla 26 la scheda del browser può restare senza icona.
+- L'icona definitiva è verificata su simulatore iOS 26.5, non ancora su un iPhone vero. L'installazione su un telefono Android non è ancora stata provata.
+- Aprendo «Condividi», iOS chiede da solo `/apple-touch-icon-precomposed.png`, `/apple-touch-icon.png` e `/favicon.ico` alla radice del dominio, fuori da `/Torretta/`, e riceve 404. Succedeva già con la 1.0.38, non si può evitare da questo repository e non impedisce all'icona di comparire.
 
 ## Idee non ancora approvate (colonna New)
 L'elenco aggiornato è sulla board.
