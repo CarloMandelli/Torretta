@@ -7,6 +7,8 @@ Un Worker di Cloudflare (`worker.js`) e un database D1 (`schema.sql`), con il pi
 | Pubblico | `https://torretta-classifica.omtoca.workers.dev` |
 | Prova | `https://torretta-classifica-prova.omtoca.workers.dev` |
 
+**Indirizzo breve del gioco.** `https://torretta.omtoca.workers.dev` è solo un rimando (302) al gioco su GitHub Pages, creato dall'utente direttamente su Cloudflare: il suo codice non è in questo repository. Non ospita una copia del gioco, perché la classifica accetta solo l'origine `https://carlomandelli.github.io`. Usa le stesse quote giornaliere dell'account.
+
 I comandi si danno in questa cartella. `npx` scarica `wrangler` (4.36 o successivo, Node 22 o successivo) al primo uso; non serve un `package.json`.
 
 **Mai nel repository:** `.dev.vars`, `.env`, `.wrangler/` e la chiave. Sono già esclusi da `.gitignore`.

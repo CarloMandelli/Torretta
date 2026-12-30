@@ -1,6 +1,6 @@
 # Torretta: brief
 
-> Ricostruito a posteriori (2026-12-29) da README, codice e board. Non è un brief originale dell'utente: va confermato.
+> Ricostruito a posteriori (2026-12-29) da README, codice e board; confermato dall'utente il 2026-12-30.
 
 ## Idea
 Minigioco per smartphone in orizzontale. Il giocatore difende una torretta con due mitragliatrici, una per pollice, e abbatte caccia, bombardieri, bombe, proiettili e razzi prima che distruggano entrambe le armi. Ogni livello si chiude con un boss, un dirigibile corazzato.
@@ -17,6 +17,7 @@ Minigioco per smartphone in orizzontale. Il giocatore difende una torretta con d
 - Il server serve solo alla classifica globale: Cloudflare Workers e D1, piano gratuito.
 - Grafica e suoni generati dal codice, senza file esterni.
 - Pubblicato su GitHub Pages: https://carlomandelli.github.io/Torretta/index.html
+- Indirizzo breve su Cloudflare: https://torretta.omtoca.workers.dev, che rimanda al gioco su GitHub Pages.
 - Testi del gioco in italiano; README in inglese.
 
 ## Fuori dal perimetro attuale

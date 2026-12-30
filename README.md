@@ -6,7 +6,9 @@ The whole game is a single HTML file with no dependencies and no build step. Onl
 
 ## Play online
 
-Open **https://carlomandelli.github.io/Torretta/index.html** on your phone and rotate it to landscape.
+Open **https://torretta.omtoca.workers.dev** on your phone and rotate it to landscape.
+
+It redirects to https://carlomandelli.github.io/Torretta/index.html, where the game is hosted on GitHub Pages.
 
 The version number is shown under the title on the start screen. If you don't see the latest version, reload the page (GitHub Pages and the browser may cache it for a few minutes).
 
